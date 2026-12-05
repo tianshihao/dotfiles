@@ -8,8 +8,20 @@ if not (vim.uv or vim.loop).fs_stat(lazypath) then
 end
 vim.opt.rtp:prepend(lazypath)
 
+local cjk_dir = vim.fn.expand("~/source/repos/cjk-motion.nvim")
 require("lazy").setup({
   spec = {
+    {
+      "tianshihao/cjk-motion.nvim",
+      dir = vim.fn.isdirectory(cjk_dir) == 1 and cjk_dir or nil,
+      build = "bash tools/build_icu.sh",
+      lazy = false,
+      opts = {
+        provider = "zh",
+        pinyin = "mspy",
+        find_keys = { t = "<M-t>", T = "<M-T>" },
+      },
+    },
     {
       "nvim-tree/nvim-web-devicons",
       lazy = true,

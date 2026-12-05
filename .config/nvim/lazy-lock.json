@@ -1,4 +1,5 @@
 {
+  "cjk-motion.nvim": { "branch": "main", "commit": "b88c27fe4738e6737a8d760e65bf748845f946a2" },
   "lazy.nvim": { "branch": "main", "commit": "306a05526ada86a7b30af95c5cc81ffba93fef97" },
   "night-owl.nvim": { "branch": "main", "commit": "86ed124c2f7e118670649701288e024444bf91e5" },
   "plenary.nvim": { "branch": "master", "commit": "74b06c6c75e4eeb3108ec01852001636d85a932b" },
