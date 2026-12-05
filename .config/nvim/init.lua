@@ -39,7 +39,7 @@ vim.g.mapleader = " "
 -- Back to normal mode
 vim.keymap.set('i', '<C-c>', '<ESC>')
 -- Save and quit
-vim.keymap.set('n', 's', ':w<CR>')
+vim.keymap.set('n', '<leader>w', '<Cmd>write<CR>', { desc = 'Save file' })
 vim.keymap.set('n', 'x', ':q<CR>')
 vim.keymap.set('n', 'X', ':q!<CR>')
 -- Swap x/X and t/T

@@ -11,6 +11,7 @@ vim.opt.rtp:prepend(lazypath)
 local cjk_dir = vim.fn.expand("~/source/repos/cjk-motion.nvim")
 require("lazy").setup({
   spec = {
+    require("config.motions"),
     {
       "tianshihao/cjk-motion.nvim",
       dir = vim.fn.isdirectory(cjk_dir) == 1 and cjk_dir or nil,
