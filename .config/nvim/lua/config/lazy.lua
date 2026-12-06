@@ -83,15 +83,27 @@ require("lazy").setup({
     {
       "keaising/im-select.nvim",
       config = function()
-          require('im_select').setup({
-            default_im_select       = "com.apple.keylayout.ABC",
-            default_command         = "im-select",
-            set_default_events      = { "InsertLeave", "FocusGained" },
-            set_previous_events     = { "InsertEnter" },
-            keep_quiet_on_no_binary = false,
-            async_switch_im         = true,
-            async_switch_im_wait    = 100, -- 增加延迟，单位毫秒
-          })
+        local is_windows = vim.fn.has("win32") == 1
+        local is_mac = vim.fn.has("macunix") == 1
+        local opts = {
+          set_default_events      = { "InsertLeave", "FocusGained" },
+          set_previous_events     = { "InsertEnter" },
+          keep_quiet_on_no_binary = false,
+          async_switch_im         = true,
+          async_switch_im_wait    = 100, -- 增加延迟，单位毫秒
+        }
+        if is_windows then
+          -- Windows 英文键盘 = 1033，im-select 未加入 PATH 时用 ~/im-select.exe
+          local exe = vim.fn.expand("~/im-select.exe")
+          opts.default_im_select = "1033"
+          opts.default_command = vim.fn.executable(exe) == 1 and exe or "im-select"
+        elseif is_mac then
+          opts.default_im_select = "com.apple.keylayout.ABC"
+          opts.default_command = "im-select"
+        else
+          opts.default_im_select = "xkb:us::eng" -- ibus
+        end
+        require("im_select").setup(opts)
       end,
     },
     {
