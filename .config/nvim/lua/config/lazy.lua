@@ -67,9 +67,18 @@ require("lazy").setup({
       "renerocksai/telekasten.nvim",
       dependencies = { "nvim-telescope/telescope.nvim", "folke/which-key.nvim" },
       config = function()
+        -- telekasten probes ripgrep with a POSIX redirect (`> /dev/null`), which
+        -- cmd.exe rejects with a path-not-found error; map it to NUL on Windows.
+        local execute = os.execute
+        if vim.fn.has("win32") == 1 then
+          os.execute = function(cmd)
+            return execute((cmd:gsub("/dev/null", "NUL")))
+          end
+        end
         require('telekasten').setup({
           home = vim.fn.expand("~/vault"),
         })
+        os.execute = execute
         require("which-key").add({
           { "<leader>t", group = "Telekasten" },
           { "<leader>tf", '<cmd>lua require("telekasten").search_notes()<CR>', desc = "Search in notes" },
