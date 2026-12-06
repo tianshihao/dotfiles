@@ -9,7 +9,11 @@ end
 vim.opt.rtp:prepend(lazypath)
 
 local cjk_dir = vim.fn.expand("~/source/repos/cjk-motion.nvim")
+local disabled = vim.g.vscode and require("config.vscode_disabled") or {}
 require("lazy").setup({
+  defaults = {
+    cond = function(plugin) return not disabled[plugin.name] end,
+  },
   spec = {
     require("config.motions"),
     require("config.editing"),
@@ -41,18 +45,7 @@ require("lazy").setup({
     },
     {
       "folke/which-key.nvim",
-      config = function()
-        local wk = require("which-key")
-        wk.setup {}
-        wk.add({
-          { "<leader>t", group = "Telekasten" },
-          { "<leader>tf", '<cmd>lua require("telekasten").search_notes()<CR>', desc = "Search in notes" },
-          { "<leader>tp", '<cmd>lua require("telekasten").panel()<CR>', desc = "Panel/Palette" },
-          { "<leader>tt", '<cmd>lua require("telekasten").goto_today()<CR>', desc = "Goto today" },
-          { "<leader>tn", '<cmd>lua require("telekasten").find_daily_notes()<CR>', desc = "Find daily notes" },
-          { "<leader>tg", '<cmd>lua require("telekasten").show_tags()<CR>', desc = "Show tags panel" },
-        })
-      end,
+      opts = {},
     },
     {
       "oxfist/night-owl.nvim",
@@ -72,10 +65,18 @@ require("lazy").setup({
     },
     {
       "renerocksai/telekasten.nvim",
-      dependencies = { "nvim-telescope/telescope.nvim" },
+      dependencies = { "nvim-telescope/telescope.nvim", "folke/which-key.nvim" },
       config = function()
         require('telekasten').setup({
           home = vim.fn.expand("~/vault"),
+        })
+        require("which-key").add({
+          { "<leader>t", group = "Telekasten" },
+          { "<leader>tf", '<cmd>lua require("telekasten").search_notes()<CR>', desc = "Search in notes" },
+          { "<leader>tp", '<cmd>lua require("telekasten").panel()<CR>', desc = "Panel/Palette" },
+          { "<leader>tt", '<cmd>lua require("telekasten").goto_today()<CR>', desc = "Goto today" },
+          { "<leader>tn", '<cmd>lua require("telekasten").find_daily_notes()<CR>', desc = "Find daily notes" },
+          { "<leader>tg", '<cmd>lua require("telekasten").show_tags()<CR>', desc = "Show tags panel" },
         })
       end,
     },
@@ -119,6 +120,6 @@ require("lazy").setup({
       },
     },
   },
-  install = { colorscheme = { "night-owl" } },
+  install = { colorscheme = { disabled["night-owl.nvim"] and "default" or "night-owl" } },
   checker = { enabled = false },
 })
