@@ -60,24 +60,6 @@ require("lazy").setup({
       priority = 1000,
       config = function()
         require("night-owl").setup()
-        vim.api.nvim_create_autocmd("ColorScheme", {
-          group = vim.api.nvim_create_augroup("NightOwlMarkdownHeadings", { clear = true }),
-          pattern = "night-owl",
-          callback = function()
-            local backgrounds = { "#24435c", "#382f50", "#203e36", "#413822", "#432e30", "#153842" }
-            local foregrounds = { "Title", "Keyword", "DiagnosticOk", "DiagnosticWarn", "Number", "DiagnosticInfo" }
-            for level, background in ipairs(backgrounds) do
-              vim.api.nvim_set_hl(0, "RenderMarkdownH" .. level, { link = foregrounds[level] })
-              local style = { bg = background }
-              if level == 1 then
-                style.underline = true
-                style.overline = true
-                style.sp = "#6589a3"
-              end
-              vim.api.nvim_set_hl(0, "RenderMarkdownH" .. level .. "Bg", style)
-            end
-          end,
-        })
         vim.cmd.colorscheme("night-owl")
       end,
     },
@@ -117,10 +99,15 @@ require("lazy").setup({
       dependencies = { "nvim-tree/nvim-web-devicons" },
       init = function()
         vim.treesitter.language.register("markdown", "telekasten")
+        require("config.markdown_heading_details").setup()
       end,
       opts = {
         render_modes = { "n", "c", "t", "i" },
         anti_conceal = { ignore = { head_background = true } },
+        checkbox = vim.g.vscode and {
+          checked = { icon = "☑  ", scope_highlight = "RenderMarkdownChecked" },
+          unchecked = { icon = "☐  " },
+        } or nil,
         heading = {
           icons = { "▌ ", "▌▌ ", "▌▌▌ ", "▌▌▌▌ ", "▌▌▌▌▌ ", "▌▌▌▌▌▌ " },
           position = "inline",
