@@ -18,7 +18,7 @@ vim.opt.hlsearch = true
 -- ============================================================================
 -- Font settings (only for GUI clients)
 -- ============================================================================
-vim.opt.guifont = "FiraCode Nerd Font Mono:h20"
+vim.opt.guifont = "FiraCode Nerd Font Mono:h20,Sarasa Term SC:h20"
 
 
 -- ============================================================================
