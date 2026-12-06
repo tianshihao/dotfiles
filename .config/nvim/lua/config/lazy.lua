@@ -12,10 +12,18 @@ local cjk_dir = vim.fn.expand("~/source/repos/cjk-motion.nvim")
 require("lazy").setup({
   spec = {
     require("config.motions"),
+    require("config.editing"),
+    require("config.objects"),
     {
       "tianshihao/cjk-motion.nvim",
       dir = vim.fn.isdirectory(cjk_dir) == 1 and cjk_dir or nil,
       build = "bash tools/build_icu.sh",
+      config = function(_, opts)
+        require("cjk-motion").setup(opts)
+        if #vim.api.nvim_get_runtime_file("lua/cjk-motion/camel.lua", false) > 0 then
+          require("cjk-motion.camel").setup()
+        end
+      end,
       lazy = false,
       opts = {
         provider = "zh",
