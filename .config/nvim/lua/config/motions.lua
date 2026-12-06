@@ -43,10 +43,6 @@ local function setup_sneak()
       return repeat_find and "<Plug>(CjkMotion-" .. key .. ")" or "<Plug>Sneak_" .. key
     end, { expr = true, desc = "Repeat character search" })
   end
-
-  -- Visual t/T delete like the local VSCodeVim mappings.
-  map("x", "t", "x")
-  map("x", "T", "X")
 end
 
 local function easymotion_keys()
