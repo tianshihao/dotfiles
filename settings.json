@@ -164,6 +164,23 @@
           }
         }
       ]
+    },
+    {
+      "name": "windows-terminal",
+      "enable": true,
+      "linux": {
+        "enable": false
+      },
+      "darwin": {
+        "enable": false
+      },
+      "configurations": [
+        {
+          "type": "file",
+          "path_on_host": "%LOCALAPPDATA%/Packages/Microsoft.WindowsTerminal_8wekyb3d8bbwe/LocalState/settings.json",
+          "path_in_repo": "windows/terminal/settings.json"
+        }
+      ]
     }
   ]
 }
