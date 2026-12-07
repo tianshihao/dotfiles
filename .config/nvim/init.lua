@@ -18,7 +18,9 @@ vim.opt.hlsearch = true
 -- ============================================================================
 -- Font settings (only for GUI clients)
 -- ============================================================================
-vim.opt.guifont = "Sarasa Term SC:h20"
+local fallback = vim.fn.has("win32") == 1 and "Consolas"
+  or vim.fn.has("macunix") == 1 and "Menlo" or "monospace"
+vim.opt.guifont = { "Sarasa Term SC:h20", fallback .. ":h20" }
 
 
 -- ============================================================================

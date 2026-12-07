@@ -9,6 +9,33 @@ end
 vim.opt.rtp:prepend(lazypath)
 
 local cjk_dir = vim.fn.expand("~/source/repos/cjk-motion.nvim")
+local is_windows = vim.fn.has("win32") == 1
+
+-- Older checkouts need a native Windows build. WSL bash would build a Linux .so.
+local function build_windows_icu(plugin)
+  local function has_dll()
+    return vim.fn.filereadable(plugin.dir .. "/lib/cjk_icu.dll") == 1
+      or vim.fn.filereadable(plugin.dir .. "/native/cjk_icu.dll") == 1
+  end
+  if has_dll() then return end
+  local bash = vim.fn.exepath("bash")
+  for _, root in ipairs({ vim.env.MSYS2_ROOT or "", vim.fn.expand("~/scoop/apps/msys2/current"), "C:/msys64" }) do
+    if root ~= "" and vim.fn.executable(root .. "/usr/bin/bash.exe") == 1 then
+      bash = root .. "/usr/bin/bash.exe"
+      break
+    end
+  end
+  if bash == "" or bash:lower():match("windowsapps") or bash:lower():match("system32") then
+    error("cjk-motion: install MSYS2 UCRT64 or use a checkout with cjk_icu.dll")
+  end
+  local result = vim.system({ bash, "-lc", "bash tools/build_icu.sh" }, {
+    cwd = plugin.dir, env = { MSYSTEM = "UCRT64", CHERE_INVOKING = "1" },
+  }):wait()
+  if result.code ~= 0 or not has_dll() then
+    error("cjk-motion: Windows ICU build failed: " .. (result.stderr or ""))
+  end
+end
+
 local disabled = vim.g.vscode and require("config.vscode_disabled") or {}
 require("lazy").setup({
   defaults = {
@@ -22,7 +49,7 @@ require("lazy").setup({
     {
       "tianshihao/cjk-motion.nvim",
       dir = vim.fn.isdirectory(cjk_dir) == 1 and cjk_dir or nil,
-      build = "bash tools/build_icu.sh",
+      build = is_windows and build_windows_icu or "bash tools/build_icu.sh",
       config = function(_, opts)
         require("cjk-motion").setup(opts)
         if #vim.api.nvim_get_runtime_file("lua/cjk-motion/camel.lua", false) > 0 then
@@ -70,16 +97,18 @@ require("lazy").setup({
       config = function()
         -- telekasten probes ripgrep with a POSIX redirect (`> /dev/null`), which
         -- cmd.exe rejects with a path-not-found error; map it to NUL on Windows.
+        local telekasten = require("telekasten")
         local execute = os.execute
-        if vim.fn.has("win32") == 1 then
+        if is_windows then
           os.execute = function(cmd)
             return execute((cmd:gsub("/dev/null", "NUL")))
           end
         end
-        require('telekasten').setup({
+        local ok, err = pcall(telekasten.setup, {
           home = vim.fn.expand("~/vault"),
         })
         os.execute = execute
+        if not ok then error(err) end
         require("which-key").add({
           { "<leader>t", group = "Telekasten" },
           { "<leader>tf", '<cmd>lua require("telekasten").search_notes()<CR>', desc = "Search in notes" },
@@ -93,25 +122,19 @@ require("lazy").setup({
     {
       "keaising/im-select.nvim",
       config = function()
-        local is_windows = vim.fn.has("win32") == 1
-        local is_mac = vim.fn.has("macunix") == 1
         local opts = {
           set_default_events      = { "InsertLeave", "FocusGained" },
           set_previous_events     = { "InsertEnter" },
-          keep_quiet_on_no_binary = false,
+          keep_quiet_on_no_binary = true,
           async_switch_im         = true,
           async_switch_im_wait    = 100, -- 增加延迟，单位毫秒
         }
+        -- Keep the plugin's matching command and keyboard ID for WSL, IBus and Fcitx.
         if is_windows then
-          -- Windows 英文键盘 = 1033，im-select 未加入 PATH 时用 ~/im-select.exe
           local exe = vim.fn.expand("~/im-select.exe")
-          opts.default_im_select = "1033"
-          opts.default_command = vim.fn.executable(exe) == 1 and exe or "im-select"
-        elseif is_mac then
-          opts.default_im_select = "com.apple.keylayout.ABC"
+          if vim.fn.executable(exe) == 1 then opts.default_command = exe end
+        elseif vim.fn.has("macunix") == 1 and vim.fn.executable("im-select") == 1 then
           opts.default_command = "im-select"
-        else
-          opts.default_im_select = "xkb:us::eng" -- ibus
         end
         require("im_select").setup(opts)
       end,

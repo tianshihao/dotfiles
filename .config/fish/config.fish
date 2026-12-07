@@ -1,5 +1,17 @@
 # ~/.config/fish/config.fish
 
+# Keep inherited PATH entries first and avoid changing universal fish_user_paths.
+switch (uname -s)
+    case Darwin
+        fish_add_path --path --append /opt/homebrew/bin /usr/local/bin
+    case Linux
+        if set -q CUDA_HOME; and test -n "$CUDA_HOME"
+            fish_add_path --path --append "$CUDA_HOME/bin"
+        else
+            fish_add_path --path --append /usr/local/cuda/bin
+        end
+end
+
 function fish_greeting
    set -l user_color "$(set_color --bold f4ff32)"
    set -l host_color "$(set_color --bold ff70c8)"
@@ -16,10 +28,10 @@ end
 # shell
 abbr --add c clear
 abbr --add e exit
-abbr --add lz lazygit
-abbr --add r ranger
+type -q lazygit; and abbr --add lz lazygit
+type -q ranger; and abbr --add r ranger
 abbr --add lla ll -a
-abbr --add s source ~/.config/fish/config.fish
+abbr --add s 'source "$__fish_config_dir/config.fish"'
 
 # git
 abbr --add gaa git add .
@@ -66,11 +78,19 @@ abbr --add gstp git stash pop
 abbr --add gsts git stash save 
 abbr --add gsu git submodule update --init --recursive
 
-# nautilos
-abbr --add n. nautilus .
+# Open the current directory in the available desktop file manager.
+if type -q nautilus
+    abbr --add n. nautilus .
+else if type -q explorer.exe
+    abbr --add n. explorer.exe .
+else if type -q xdg-open
+    abbr --add n. xdg-open .
+else if test (uname -s) = Darwin; and type -q open
+    abbr --add n. open .
+end
 
 # yazi
-abbr --add y yazi
+type -q yazi; and abbr --add y yazi
 
 # fish
 abbr --add fv fish_vi_key_bindings
@@ -81,7 +101,7 @@ set -g fish_cursor_insert underscore
 set -g fish_cursor_replace_one block
 
 # rsync
-alias rs='rsync -ahzP --partial-dir=.rsync-partial --timeout=120'
+type -q rsync; and alias rs='rsync -ahzP --partial-dir=.rsync-partial --timeout=120'
 
 if status is-interactive
     fish_vi_key_bindings
