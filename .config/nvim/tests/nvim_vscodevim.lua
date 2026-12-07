@@ -64,15 +64,15 @@ local steps={
   function() eq("",vim.fn.maparg("gri","n"),"gr is not shadowed by a longer mapping"); eq("Show references",vim.fn.maparg(vim.g.mapleader.."lr","n",false,true).desc,"references remains accessible") end,
   function()
     local called = {}
-    vim.lsp.get_clients = function() return { {} } end
-    for _, target in ipairs({ "definition", "implementation", "references" }) do
+
+    for _, target in ipairs({ "declaration", "definition", "references" }) do
       vim.lsp.buf[target] = function() called[#called + 1] = target end
     end
     _G.compat_navigation = called
   end,
   "gd", "gi", "gr",
   function()
-    eq({ "definition", "implementation", "references" }, _G.compat_navigation, "gd/gi/gr navigation")
+    eq({ "declaration", "definition", "references" }, _G.compat_navigation, "gd/gi/gr navigation")
   end,
   function() buffer({"register"},0); vim.fn.setreg("a","") end,
   "viw<Space>'ay",

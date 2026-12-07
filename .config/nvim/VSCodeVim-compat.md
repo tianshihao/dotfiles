@@ -12,7 +12,7 @@ VS Code with the VSCode Neovim extension.
 | Text objects | `ii/ai/aI` for indentation, `ie/ae` for the buffer, `ia/aa` for arguments. `af` expands a characterwise selection through enclosing quotes, brackets, braces or tags; this is not a language parser. |
 | Subword motions | `<leader>mw/mb/me` and `i<leader>w`. Keep Save and other existing leader mappings instead of taking over their keys. |
 | Replace with register | `<leader>R{motion}`, `<leader>RR`, or Visual `<leader>R`. Use `<leader>'` as the register prefix in Normal or Visual mode; native `"` still works and Ctrl+R is unmodified. `gr` is reserved for references; Neovim LSP `gr*` defaults remain accessible under `<leader>l*`. |
-| Search and navigation | Visual `*` and `#` are literal selection searches. `gd` jumps to definition, `gD` to declaration, and `gi` to implementation (native fallback in standalone if no LSP supplies it); `gh` shows hover information. Native `gq` formats text. |
+| Search and navigation | Visual `*` and `#` are literal selection searches. `gi` jumps to definition, `gd` (also `gD`) to declaration, and `gr` finds references, matching the VSCodeVim remaps on omen4pro. Standalone uses the corresponding LSP requests; available results depend on the provider and index. `gh` shows hover information. Native `gq` formats text. |
 | Feedback and input | Relative numbers, yank highlight, clipboard, and IME switching keep the existing Neovim setup. VSCodeVim's optional status-bar color control and mark signs are off in the baseline. |
 
 VS Code workbench features, mouse gestures, key-dispatch rules, extension commands,

@@ -45,14 +45,9 @@ end
 map("n", "gh", vim.lsp.buf.hover, { desc = "Show hover information" })
 map("n", "<leader>lr", vim.lsp.buf.references, { desc = "Show references" })
 map("n", "gr", function() vim.lsp.buf.references() end, { desc = "Show references" })
-for key, target in pairs({ gd = "definition", gD = "declaration", gi = "implementation" }) do
-  map("n", key, function()
-    if #vim.lsp.get_clients({ bufnr = 0, method = "textDocument/" .. target }) > 0 then
-      vim.lsp.buf[target]()
-    else
-      vim.cmd.normal({ args = { key }, bang = true })
-    end
-  end, { desc = "Go to " .. target })
+-- These are the commands in Shihao's VSCodeVim Normal-mode remaps.
+for key, target in pairs({ gi = "definition", gd = "declaration", gD = "declaration" }) do
+  map("n", key, function() vim.lsp.buf[target]() end, { desc = "Go to " .. target })
 end
 map("n", "<leader>w", "<Cmd>write<CR>", { desc = "Save file" })
 map(nx, "x", "<Esc><Cmd>quit<CR>")
