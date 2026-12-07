@@ -79,7 +79,8 @@ local steps={
   function()
     eq("register",vim.fn.getreg("c"),"Visual leader r is a register prefix (including c)")
     eq("Reopen last closed file",vim.fn.maparg("X","n",false,true).desc,"Normal config remains loaded")
-    eq(true,vim.fn.maparg(vim.g.mapleader.."r","n")~="","Normal leader r remains mapped")
+    eq("",vim.fn.maparg(vim.g.mapleader.."r","n"),"old Normal reload key is free")
+    eq("Reload config",vim.fn.maparg(vim.g.mapleader.."rl","n",false,true).desc,"Normal leader rl reloads config")
   end,
   function() buffer({"foo foo"},1) end,
   "<C-d>",
