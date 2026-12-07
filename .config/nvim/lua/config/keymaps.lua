@@ -20,12 +20,39 @@ map("n", "<", "<<")
 map("x", "<C-r>", '"')
 map("x", "zz", "<Esc>ZZ")
 map("x", "zq", "<Esc>ZQ")
+map("x", "af", function() require("config.expand_selection").expand() end, { desc = "Expand selection to enclosing delimiters" })
+map("x", "*", function() require("config.expand_selection").search("/") end, { desc = "Search forward for selection" })
+map("x", "#", function() require("config.expand_selection").search("?") end, { desc = "Search backward for selection" })
+
+-- Keep Neovim's LSP actions accessible without claiming the VSCodeVim gr prefix.
+for _, mode in ipairs(nx) do
+  for _, mapping in ipairs(vim.api.nvim_get_keymap(mode)) do
+    if mapping.lhs:match("^gr[aitnrx]$") and (mapping.desc or ""):match("^vim%.lsp%.") then
+      local alias = "<leader>l" .. mapping.lhs:sub(3)
+      if vim.fn.maparg(alias, mode) == "" then
+        map(mode, alias, mapping.callback, { desc = mapping.desc })
+      end
+      vim.keymap.del(mode, mapping.lhs)
+    end
+  end
+end
 
 if vim.g.vscode then
   require("config.vscode")
   return
 end
 
+map("n", "gh", vim.lsp.buf.hover, { desc = "Show hover information" })
+map("n", "<leader>lr", vim.lsp.buf.references, { desc = "Show references" })
+for key, target in pairs({ gd = "definition", gD = "declaration" }) do
+  map("n", key, function()
+    if #vim.lsp.get_clients({ bufnr = 0, method = "textDocument/" .. target }) > 0 then
+      vim.lsp.buf[target]()
+    else
+      vim.cmd.normal({ args = { key }, bang = true })
+    end
+  end, { desc = "Go to " .. target })
+end
 map("n", "<leader>w", "<Cmd>write<CR>", { desc = "Save file" })
 map(nx, "x", "<Esc><Cmd>quit<CR>")
 map(nx, "J", "<Esc><Cmd>tabprevious<CR>")

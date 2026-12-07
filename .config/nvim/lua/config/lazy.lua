@@ -17,6 +17,7 @@ require("lazy").setup({
   spec = {
     require("config.motions"),
     require("config.editing"),
+    require("config.multicursor"),
     require("config.objects"),
     {
       "tianshihao/cjk-motion.nvim",

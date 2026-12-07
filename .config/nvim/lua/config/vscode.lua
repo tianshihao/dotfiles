@@ -5,7 +5,7 @@ local save = "workbench.action.files.save"
 local function bind(mode, key, command)
   vim.keymap.set(mode, key, function()
     vscode.action(command)
-  end, { desc = command, nowait = key == "gr" })
+  end, { desc = command })
 end
 
 -- Keep a single-leader route for EasyMotion.
@@ -27,9 +27,11 @@ bind("n", "<leader>n", "workbench.action.files.newUntitledFile")
 bind("n", "<leader>z", "workbench.action.toggleZenMode")
 bind("n", "<C-o>", "workbench.action.files.openFile")
 bind("n", "gl", "editor.action.openLink")
-bind("n", "gd", "editor.action.revealDeclaration")
+bind("n", "gh", "editor.action.showHover")
+bind("n", "gd", "editor.action.revealDefinition")
+bind("n", "gD", "editor.action.revealDeclaration")
 bind("n", "gi", "editor.action.revealDefinition")
-bind("n", "gr", "editor.action.goToReferences")
+bind("n", "<leader>lr", "editor.action.goToReferences")
 bind("n", "<leader>rn", "editor.action.rename")
 bind("n", "<leader>p", "editor.action.marker.nextInFiles")
 bind("n", "<leader>b", "editor.debug.action.conditionalBreakpoint")
