@@ -24,7 +24,7 @@ map("x", "af", function() require("config.expand_selection").expand() end, { des
 map("x", "*", function() require("config.expand_selection").search("/") end, { desc = "Search forward for selection" })
 map("x", "#", function() require("config.expand_selection").search("?") end, { desc = "Search backward for selection" })
 
--- Keep Neovim's LSP actions accessible without claiming the VSCodeVim gr prefix.
+-- Keep default Neovim LSP variants on leader keys so gr can show references directly.
 for _, mode in ipairs(nx) do
   for _, mapping in ipairs(vim.api.nvim_get_keymap(mode)) do
     if mapping.lhs:match("^gr[aitnrx]$") and (mapping.desc or ""):match("^vim%.lsp%.") then
@@ -44,7 +44,8 @@ end
 
 map("n", "gh", vim.lsp.buf.hover, { desc = "Show hover information" })
 map("n", "<leader>lr", vim.lsp.buf.references, { desc = "Show references" })
-for key, target in pairs({ gd = "definition", gD = "declaration" }) do
+map("n", "gr", function() vim.lsp.buf.references() end, { desc = "Show references" })
+for key, target in pairs({ gd = "definition", gD = "declaration", gi = "implementation" }) do
   map("n", key, function()
     if #vim.lsp.get_clients({ bufnr = 0, method = "textDocument/" .. target }) > 0 then
       vim.lsp.buf[target]()

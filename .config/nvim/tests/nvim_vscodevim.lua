@@ -58,10 +58,22 @@ local steps={
   "v2l*",
   function() eq(15,vim.fn.col("."),"Visual star searches literal selection"); eq("n",vim.fn.mode(),"Visual star returns Normal") end,
   function() buffer({"alpha beta"},7); vim.fn.setreg("a","omega") end,
-  '"agriw',
-  function() eq({"alpha omega"},lines(),"gr motion replaces from named register") end,
+  '"a<Space>Riw',
+  function() eq({"alpha omega"},lines(),"leader R motion replaces from named register") end,
   function() eq("<Plug>Sneak_s",vim.fn.maparg("z","o"),"operator-pending Sneak z") end,
-  function() eq("",vim.fn.maparg("gri","n"),"gr is not shadowed by LSP implementation"); eq("Show references",vim.fn.maparg(vim.g.mapleader.."lr","n",false,true).desc,"references remains accessible") end,
+  function() eq("",vim.fn.maparg("gri","n"),"gr is not shadowed by a longer mapping"); eq("Show references",vim.fn.maparg(vim.g.mapleader.."lr","n",false,true).desc,"references remains accessible") end,
+  function()
+    local called = {}
+    vim.lsp.get_clients = function() return { {} } end
+    for _, target in ipairs({ "definition", "implementation", "references" }) do
+      vim.lsp.buf[target] = function() called[#called + 1] = target end
+    end
+    _G.compat_navigation = called
+  end,
+  "gd", "gi", "gr",
+  function()
+    eq({ "definition", "implementation", "references" }, _G.compat_navigation, "gd/gi/gr navigation")
+  end,
   function() buffer({"foo foo"},1) end,
   "<C-d>",
   "<C-d>",

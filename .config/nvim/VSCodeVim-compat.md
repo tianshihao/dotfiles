@@ -11,8 +11,8 @@ VS Code with the VSCode Neovim extension.
 | Commentary | Native `gcc`, `gc{motion}`, Visual `gc`; Comment.nvim supplies `gC{motion}` and Visual `gC`. Comment delimiters depend on the filetype. |
 | Text objects | `ii/ai/aI` for indentation, `ie/ae` for the buffer, `ia/aa` for arguments. `af` expands a characterwise selection through enclosing quotes, brackets, braces or tags; this is not a language parser. |
 | Subword motions | `<leader>mw/mb/me` and `i<leader>w`. Keep Save and other existing leader mappings instead of taking over their keys. |
-| Replace with register | `gr{motion}`, `grr`, Visual `gr`; previous `<leader>R` bindings remain. LSP and VS Code references are now `<leader>lr`; other Neovim LSP `gr*` defaults move to `<leader>l*` so they do not consume text-object sequences. |
-| Search and navigation | Visual `*` and `#` are literal selection searches. `gd/gD` jump to definition/declaration (native fallback in standalone if no LSP supplies it); `gh` shows hover information. Native `gq` formats text. |
+| Replace with register | `<leader>R{motion}`, `<leader>RR`, or Visual `<leader>R`. `gr` is reserved for references; Neovim LSP `gr*` defaults remain accessible under `<leader>l*`. |
+| Search and navigation | Visual `*` and `#` are literal selection searches. `gd` jumps to definition, `gD` to declaration, and `gi` to implementation (native fallback in standalone if no LSP supplies it); `gh` shows hover information. Native `gq` formats text. |
 | Feedback and input | Relative numbers, yank highlight, clipboard, and IME switching keep the existing Neovim setup. VSCodeVim's optional status-bar color control and mark signs are off in the baseline. |
 
 VS Code workbench features, mouse gestures, key-dispatch rules, extension commands,
