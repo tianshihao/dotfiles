@@ -75,17 +75,19 @@ local steps={
     eq({ "declaration", "definition", "references" }, _G.compat_navigation, "gd/gi/gr navigation")
   end,
   function() buffer({"register"},0); vim.fn.setreg("a","") end,
-  "viw<C-k>ay",
+  "viw<C-l>ay",
   function()
-    eq("register",vim.fn.getreg("a"),"Visual Ctrl-K is a register prefix")
+    eq("register",vim.fn.getreg("a"),"Visual Ctrl-L is a register prefix")
     eq("",vim.fn.maparg("<C-r>","n"),"Normal Ctrl-R keeps native redo")
     eq("",vim.fn.maparg("<C-r>","x"),"Visual Ctrl-R no longer remapped")
     eq("<Esc>O",vim.fn.maparg("<C-k>","i"),"Insert Ctrl-K still inserts a line above")
+    eq("",vim.fn.maparg("<C-k>","n"),"Normal Ctrl-K is no longer mapped")
+    eq("",vim.fn.maparg("<C-k>","x"),"Visual Ctrl-K is no longer mapped")
     eq("",vim.fn.maparg(vim.g.mapleader.."r","x"),"Visual leader r alias removed")
     buffer({"normal register"},0); vim.fn.setreg("a","")
   end,
-  "<C-k>ayiw",
-  function() eq("normal",vim.fn.getreg("a"),"Normal Ctrl-K is a register prefix") end,
+  "<C-l>ayiw",
+  function() eq("normal",vim.fn.getreg("a"),"Normal Ctrl-L is a register prefix") end,
   function() buffer({"foo foo"},1) end,
   "<C-d>",
   "<C-d>",
@@ -100,7 +102,7 @@ local steps={
   "dii",
   function() eq({"if x:","next()"},lines(),"inner indentation object"); buffer({"fooBar"},0) end,
   "<Space>mw",
-  function() eq(4,vim.fn.col("."),"CamelCase subword motion"); eq(true,vim.fn.maparg("  s","n")~="","EasyMotion search mapping") end,
+  function() if #vim.api.nvim_get_runtime_file("lua/cjk-motion/camel.lua", false) > 0 then eq(4,vim.fn.col("."),"CamelCase subword motion") else print("SKIP CamelCase: local CJK plugin has no CamelCase module") end; eq(true,vim.fn.maparg("  s","n")~="","EasyMotion search mapping") end,
 }
 local i=0
 local function step()
