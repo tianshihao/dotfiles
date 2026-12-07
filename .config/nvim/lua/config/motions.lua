@@ -84,7 +84,6 @@ return {
     init = function()
       vim.g["sneak#f_reset"] = 0
       vim.g["sneak#t_reset"] = 0
-      map("x", "S", "<Plug>Sneak_S")
     end,
     config = setup_sneak,
   },

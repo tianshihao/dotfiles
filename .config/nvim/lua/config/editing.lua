@@ -5,6 +5,7 @@ return {
     "kylechui/nvim-surround",
     init = function()
       vim.g.nvim_surround_no_visual_mappings = true
+      map("x", "S", "<Plug>(nvim-surround-visual)", { desc = "Surround selection" })
       map("x", "gS", "<Plug>(nvim-surround-visual)", { desc = "Surround selection" })
     end,
   },
