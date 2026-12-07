@@ -37,7 +37,12 @@ return {
   config = function()
     -- Only expose these objects so existing word and incremental selections stay intact.
     require("mini.ai").setup({
-      custom_textobjects = { i = indentation, I = indentation, e = entire },
+      custom_textobjects = {
+        i = indentation,
+        I = indentation,
+        e = entire,
+        a = require("mini.ai").gen_spec.argument({ brackets = { "%b()", "%b[]" } }),
+      },
       mappings = {
         inside = "<Plug>(objects-i)", around = "<Plug>(objects-a)",
         inside_next = "", around_next = "", inside_last = "", around_last = "",

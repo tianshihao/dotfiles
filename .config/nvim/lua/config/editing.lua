@@ -3,6 +3,9 @@ local map = vim.keymap.set
 return {
   {
     "kylechui/nvim-surround",
+    config = function()
+      require("nvim-surround").setup({ surrounds = require("config.surround_tags").spec() })
+    end,
     init = function()
       vim.g.nvim_surround_no_visual_mappings = true
       map("x", "S", "<Plug>(nvim-surround-visual)", { desc = "Surround selection" })

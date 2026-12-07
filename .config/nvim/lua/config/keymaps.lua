@@ -21,11 +21,14 @@ map(nx, "<C-l>", '"', { desc = "Select register" })
 map("n", "<leader><C-l>", "<C-l>", { desc = "Redraw screen" })
 map("x", "zz", "<Esc>ZZ")
 map("x", "zq", "<Esc>ZQ")
+map("x", "af", function() require("config.expand_selection").expand() end, { desc = "Expand selection to enclosing delimiters" })
+
 if vim.g.vscode then
   require("config.vscode")
   return
 end
 
+map("n", "gh", function() vim.lsp.buf.hover() end, { desc = "Show hover information" })
 map("n", "gr", function() vim.lsp.buf.references() end, { desc = "Show references" })
 -- These are the commands in Shihao's VSCodeVim Normal-mode remaps.
 for key, target in pairs({ gi = "definition", gd = "declaration" }) do

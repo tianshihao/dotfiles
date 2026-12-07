@@ -19,6 +19,8 @@ return {
   config = function()
     local mc = require("multicursor-nvim")
     mc.setup()
+    vim.api.nvim_create_user_command("AddCursorAbove", function() mc.lineAddCursor(-1) end, { desc = "Add a cursor on the line above" })
+    vim.api.nvim_create_user_command("AddCursorBelow", function() mc.lineAddCursor(1) end, { desc = "Add a cursor on the line below" })
     map("n", "gb", function()
       if mc.hasCursors() then
         mc.matchAddCursor(1)

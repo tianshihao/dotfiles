@@ -1,28 +1,33 @@
-# VSCodeVim compatibility
+# VSCodeVim README compatibility
 
-Baseline: VSCodeVim 1.33.1 on omen4pro. These settings preserve the existing
-Chinese word motions and distinguish standalone Neovim (including GUIs) from
-VS Code with the VSCode Neovim extension.
+Reference: [VSCodeVim README](https://github.com/VSCodeVim/Vim#readme). This
+checklist distinguishes standalone Neovim from VS Code running the **VSCode
+Neovim** extension. It does not install or reconfigure the separate VSCodeVim
+extension; do not enable both in the same editor.
 
-| Feature | Neovim behavior |
+| README feature | Behavior in this config |
 | --- | --- |
-| Multi-cursor | In standalone Neovim, `gb` selects the current word, then adds the next match on each press. From Visual mode it starts from the selection. Escape leaves Visual first, then clears the cursors. In VS Code, `gb` starts the host multi-selection. Ctrl+D is not remapped for multi-cursor; in standalone Neovim Normal/Visual mode it scrolls down half a page. |
-| Surround and Sneak | Normal `ys{motion}`, `ds`, `cs`; Visual `S` and `gS`. Normal `s/S` and operator-pending `z/Z` use Sneak; Visual `s` remains native Vim. Existing Chinese-aware motion and EasyMotion keys are unchanged. Surround tag prompts and language-specific edge cases vary. |
-| Commentary | Native `gcc`, `gc{motion}`, Visual `gc`; Comment.nvim supplies `gC{motion}` and Visual `gC`. Comment delimiters depend on the filetype. |
-| Text objects | `ii/ai/aI` for indentation, `ie/ae` for the buffer, `ia/aa` for arguments. |
-| Subword motions | `<leader>mw/mb/me` and `i<leader>w`. Keep Save and other existing leader mappings instead of taking over their keys. |
-| Replace with register | `<leader>R{motion}`, `<leader>RR`, or Visual `<leader>R`. Use Ctrl+L as the register prefix in Normal or Visual mode. VS Code with VSCode Neovim forwards Ctrl+L by default; no User Keyboard Shortcuts entry is needed. Normal-mode redraw moves to <leader><C-l>. Native register syntax and Insert bindings remain unchanged. The separate VSCodeVim extension does not load this Lua configuration. |
-| Navigation | `gi` jumps to definition, `gd` to declaration, and `gr` finds references, matching the VSCodeVim remaps on omen4pro. Standalone uses the corresponding LSP requests; available results depend on the provider and index. Neovim keeps its built-in `gr`-prefixed LSP mappings, so `gr` waits for the mapping timeout. Native `gq` formats text. |
-| Feedback and input | Relative numbers, yank highlight, clipboard, and IME switching keep the existing Neovim setup. VSCodeVim's optional status-bar color control and mark signs are off in the baseline. |
+| Multi-cursor | In standalone Neovim, `gb` selects the word or adds the next match, including from Visual. `:AddCursorAbove` / `:AddCursorBelow` add an adjacent cursor without any new shortcut. Each cursor can yank and paste its own text. Escape from multi-cursor Visual enters multi-cursor Normal; Escape again clears the cursors. In VS Code, `gb` uses host selections and Add Cursor Above/Below is available through the Command Palette. Host multi-cursor editing does not reproduce standalone per-cursor registers or its two-stage Escape. Normal/Visual `Ctrl+D` is not rebound for multi-cursor; stock VSCodeVim documents a different platform shortcut. |
+| vim-airline | Native mode display; the optional VS Code status-bar color overrides are not enabled or copied. |
+| EasyMotion | Existing EasyMotion search, forward/backward jumps, two-character variants and bidirectional jumps remain enabled, including Chinese-aware search. Marker colors, ordering and matching are those of the Neovim plugin; this is not a copy of the VS Code decoration settings. |
+| Surround | Normal `ys{motion}`, `ds`, `cs`; Visual `S` (`gS` retained). For tags, `t` or `<` starts tag entry. Complete a tag with `>`; when renaming an existing tag, Enter with just the new name preserves ordinary existing attributes. Example: `cs"t123>` turns a quoted word into a tag; `csttem<CR>` changes the enclosing tag to `em`. The implementation uses Vim tag objects, not a full HTML parser. |
+| Commentary | `gcc`, `gc{motion}`, Visual `gc`, `gC{motion}` and Visual `gC`; uses Neovim filetype comment rules, not the host VS Code rules. |
+| Indent objects | `ii`, `ai`, `aI`; respectively the block, block plus preceding line, or block plus preceding and following line. |
+| Sneak | Normal `s/S`, operator-pending `z/Z`, two-character search; Visual `s` is still native. Existing Chinese-aware motion and repeat behavior is kept. |
+| CamelCaseMotion | Existing `<leader>mw`, `<leader>mb`, `<leader>me` and `i<leader>w` via the CJK plugin when its CamelCase module is present. No overwrite of existing Save or other leader bindings to match the upstream defaults. |
+| Input Method | Existing `im-select.nvim` setup remains in place; no change to the selected system input source or its IDs. |
+| ReplaceWithRegister | Explicitly excluded from this alignment. Existing `<leader>R` behavior, the `Ctrl+L` register prefix, and `gr` navigation remain untouched. |
+| Entire-buffer objects | `ae` includes the full buffer; `ie` excludes leading and trailing blank lines. |
+| Argument objects | `ia` / `aa` omit/include a separator as appropriate. Argument lists use `()` or `[]` and commas by default, with nesting and quoting handled by mini.ai's matching rules. The VSCodeVim JSON configuration for custom argument delimiters is not imported. |
+| README navigation tricks | Visual `af` grows across enclosing quotes, brackets, or tags; Visual `gq` preserves comment leaders when wrapping; `gh` shows hover information in both editors. `gi` (definition), `gd` (declaration), and `gr` (references) intentionally follow the existing personal VSCodeVim remaps, not the upstream `gd` default. The built-in Neovim `gr`-prefixed LSP mappings are unchanged. |
 
-VS Code workbench features, mouse gestures, key-dispatch rules, extension commands,
-and VSCodeVim's settings and experimental .vimrc importer are not reproduced in
-standalone Neovim. Native Neovim editing/Ex commands also are not a clone of
-VSCodeVim's implementation. The embedded extension uses VS Code's selections,
-so multi-cursor Normal mode and per-cursor registers are not identical there.
-Do not enable both Vim extensions for the same VS Code editor.
+Neovim uses its own Vim modes, options, commands and key mappings. The README's
+VS Code extension installation, JSON options/remap schema, key dispatch,
+workbench and Quick Pick behavior and `.vimrc` import switch are host features,
+not copied into this configuration. Existing clipboard, CJK motions, Windows
+and Mac input methods, `<leader>` and other confirmed keys are kept.
 
-Regression test (standalone, uses scratch buffers; use this config as the active Neovim config):
+Regression (standalone, using this as the active Neovim config; run from `.config/nvim`):
 
 ```sh
 nvim --headless -n -i NONE -c 'luafile tests/nvim_vscodevim.lua'

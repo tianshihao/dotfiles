@@ -32,7 +32,26 @@ local steps={
   function() eq("n",vim.fn.mode(),"Escape exits Visual"); eq(true,mc.hasCursors(),"first Escape leaves multiple cursors") end,
   "<Esc>",
   function() eq(false,mc.hasCursors(),"second Escape clears extra cursor") end,
+  function() buffer({"alpha","bravo","charlie"},0); vim.api.nvim_win_set_cursor(0,{2,0}); vim.cmd.AddCursorAbove() end,
+  function() eq(true,mc.hasCursors(),"Add Cursor Above command") end,
+  "<Esc>",
+  function() vim.api.nvim_win_set_cursor(0,{1,0}); vim.cmd.AddCursorBelow() end,
+  function() eq(true,mc.hasCursors(),"Add Cursor Below command") end,
+  "yiw",
+  "$p",
+  function() eq({"alphaalpha","bravobravo","charlie"},lines(),"each cursor pastes its own yank") end,
+  "<Esc>",
+  function() buffer({"blah (foo [bar 'baz'])"},17) end,
+  "vaf",
+  function() eq("'baz'",visual(),"af selects innermost quoted text") end,
+  "af",
+  function() eq("[bar 'baz']",visual(),"af expands to brackets") end,
+  "af",
+  function() eq("(foo [bar 'baz'])",visual(),"af expands to parentheses") end,
+  "<Esc>",
   function() buffer({"hello"},1) end,
+  "ysiw]",
+  function() eq({"[hello]"},lines(),"Normal add surround with a motion"); buffer({"hello"},1) end,
   "viwS)",
   function() eq({"(hello)"},lines(),"Visual surround") end,
   "cs)]",
@@ -43,6 +62,23 @@ local steps={
   function() eq({"int x = (/* foo */());"},lines(),"gC motion comments range"); buffer({"a = 1"},0);vim.bo.filetype="python";vim.bo.commentstring="# %s" end,
   "gcc",
   function() eq({"# a = 1"},lines(),"gcc line comment"); eq("<Plug>Sneak_s",vim.fn.maparg("s","n"),"keeps Normal Sneak"); eq("",vim.fn.maparg("s","x"),"Visual s is native") end,
+  function() buffer({'<b class="x">word</b>'},14) end,
+  "csttstrong<CR>",
+  function() eq({'<strong class="x">word</strong>'},lines(),"tag change with Enter keeps attributes"); vim.api.nvim_win_set_cursor(0,{1,19}) end,
+  "cst<lt>em>",
+  function() eq({"<em>word</em>"},lines(),"tag change with > drops old attributes"); vim.api.nvim_win_set_cursor(0,{1,4}) end,
+  "dst",
+  function() eq({"word"},lines(),"delete tag surround"); buffer({'"test"'},2) end,
+  "cs<Char-34>t123>",
+  function() eq({"<123>test</123>"},lines(),"README quote-to-tag example"); buffer({"token"},1) end,
+  "viwS<lt>em>",
+  function() eq({"<em>token</em>"},lines(),"Visual angle key opens tag entry") end,
+  function() buffer({"// one two three four five six seven eight"},4); vim.bo.comments="://"; vim.bo.commentstring="// %s"; vim.bo.textwidth=20; vim.bo.formatoptions="tcq" end,
+  "Vgq",
+  function()
+    eq(true,#lines()>1,"Visual gq wraps text")
+    for _, line in ipairs(lines()) do eq("// ",line:sub(1,3),"gq preserves comment prefix") end
+  end,
   function() buffer({"alpha beta"},7); vim.fn.setreg("a","omega") end,
   '"a<Space>Riw',
   function() eq({"alpha omega"},lines(),"leader R motion replaces from named register") end,
@@ -54,12 +90,13 @@ local steps={
     for _, target in ipairs({ "declaration", "definition", "references" }) do
       vim.lsp.buf[target] = function() called[#called + 1] = target end
     end
+    vim.lsp.buf.hover = function() called[#called + 1] = "hover" end
     _G.compat_navigation = called
   end,
   function() vim.o.timeoutlen = 40 end,
-  "gd", "gi", "gr",
+  "gd", "gi", "gr", "gh",
   function()
-    eq({ "declaration", "definition", "references" }, _G.compat_navigation, "gd/gi/gr navigation")
+    eq({ "declaration", "definition", "references", "hover" }, _G.compat_navigation, "gd/gi/gr navigation and gh hover")
   end,
   function() buffer({"register"},0); vim.fn.setreg("a","") end,
   "viw<C-l>ay",
@@ -95,12 +132,23 @@ local steps={
   "<Esc>",
   function() buffer({"call(alpha, beta, gamma)"},13) end,
   "viacX<Esc>",
-  function() eq({"call(alpha, X, gamma)"},lines(),"inner argument object"); buffer({"","alpha","beta",""},0) end,
+  function() eq({"call(alpha, X, gamma)"},lines(),"inner argument object"); buffer({"call(alpha, beta, gamma)"},13) end,
+  "daa",
+  function() eq({"call(alpha, gamma)"},lines(),"around argument removes adjacent separator"); buffer({"","alpha","beta",""},0) end,
   "die",
   function() eq({"",""},lines(),"inner entire-buffer object"); buffer({"if x:","  foo()","  bar()","next()"},0); vim.api.nvim_win_set_cursor(0,{2,2}) end,
   "dii",
-  function() eq({"if x:","next()"},lines(),"inner indentation object"); buffer({"fooBar"},0) end,
+  function() eq({"if x:","next()"},lines(),"inner indentation object"); buffer({"if x:","  foo()","  bar()","next()","tail()"},0); vim.api.nvim_win_set_cursor(0,{2,2}) end,
+  "dai",
+  function() eq({"next()","tail()"},lines(),"around indentation includes previous line"); buffer({"if x:","  foo()","  bar()","next()","tail()"},0); vim.api.nvim_win_set_cursor(0,{2,2}) end,
+  "daI",
+  function() eq({"tail()"},lines(),"around indentation with both boundaries"); buffer({"fooBar"},0) end,
   "<Space>mw",
+  function()
+    for _, suffix in ipairs({"s","f","F","t","T","w","b","l","h","e","ge","j","k","/"," bdt"," bdw"," bde"," bdjk"," j","2s","2f","2F","2t","2T"," bd2t"}) do
+      eq(true, vim.fn.maparg("  " .. suffix,"n") ~= "", "README EasyMotion entry: " .. suffix)
+    end
+  end,
   function() if #vim.api.nvim_get_runtime_file("lua/cjk-motion/camel.lua", false) > 0 then eq(4,vim.fn.col("."),"CamelCase subword motion") else print("SKIP CamelCase: local CJK plugin has no CamelCase module") end; eq(true,vim.fn.maparg("  s","n")~="","EasyMotion search mapping") end,
 }
 local i=0
