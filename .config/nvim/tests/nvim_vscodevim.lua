@@ -79,8 +79,19 @@ local steps={
   function()
     eq("register",vim.fn.getreg("c"),"Visual leader r is a register prefix (including c)")
     eq("Reopen last closed file",vim.fn.maparg("X","n",false,true).desc,"Normal config remains loaded")
-    eq("",vim.fn.maparg(vim.g.mapleader.."r","n"),"old Normal reload key is free")
-    eq("Reload config",vim.fn.maparg(vim.g.mapleader.."rl","n",false,true).desc,"Normal leader rl reloads config")
+    eq("Reload config",vim.fn.maparg(vim.g.mapleader.."vl","n",false,true).desc,"Normal leader vl reloads config")
+    for _, mode in ipairs({ "n", "x" }) do
+      eq('"',vim.fn.maparg(vim.g.mapleader.."r",mode),"leader r is the register prefix in "..mode)
+      for _, mapping in ipairs(vim.api.nvim_get_keymap(mode)) do
+        local lhs = mapping.lhs:gsub("<Space>", " ")
+        assert(not lhs:match("^ r."), "unexpected leader-r mapping " .. mapping.lhs)
+      end
+    end
+  end,
+  function() buffer({"normal register"},0); vim.fn.setreg("c","") end,
+  "<Space>rcyiw",
+  function()
+    eq("normal",vim.fn.getreg("c"),"Normal leader r works with register c and a motion")
   end,
   function() buffer({"foo foo"},1) end,
   "<C-d>",
