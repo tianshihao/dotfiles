@@ -31,18 +31,7 @@ local steps={
   "<Esc>",
   function() eq("n",vim.fn.mode(),"Escape exits Visual"); eq(true,mc.hasCursors(),"first Escape leaves multiple cursors") end,
   "<Esc>",
-  function() eq(false,mc.hasCursors(),"second Escape clears extra cursor"); buffer({"foo","foo","foo"},1) end,
-  "<C-M-Down>",
-  function() eq(true,mc.hasCursors(),"add cursor below") end,
-  "<Esc>",
-  function() buffer({"blah (foo [bar 'baz'])"},17) end,
-  "vaf",
-  function() eq("'baz'",visual(),"af selects smallest delimited block") end,
-  "af",
-  function() eq("[bar 'baz']",visual(),"repeated af expands selection") end,
-  "af",
-  function() eq("(foo [bar 'baz'])",visual(),"af expands again") end,
-  "<Esc>",
+  function() eq(false,mc.hasCursors(),"second Escape clears extra cursor") end,
   function() buffer({"hello"},1) end,
   "viwS)",
   function() eq({"(hello)"},lines(),"Visual surround") end,
@@ -53,15 +42,12 @@ local steps={
   "gCiw",
   function() eq({"int x = (/* foo */());"},lines(),"gC motion comments range"); buffer({"a = 1"},0);vim.bo.filetype="python";vim.bo.commentstring="# %s" end,
   "gcc",
-  function() eq({"# a = 1"},lines(),"gcc line comment"); eq("<Plug>Sneak_s",vim.fn.maparg("s","n"),"keeps Normal Sneak"); eq("",vim.fn.maparg("s","x"),"Visual s is native"); eq("Show hover information",vim.fn.maparg("gh","n",false,true).desc,"gh is mapped to LSP hover") end,
-  function() buffer({"a.b QQ aXb QQ a.b"},0) end,
-  "v2l*",
-  function() eq(15,vim.fn.col("."),"Visual star searches literal selection"); eq("n",vim.fn.mode(),"Visual star returns Normal") end,
+  function() eq({"# a = 1"},lines(),"gcc line comment"); eq("<Plug>Sneak_s",vim.fn.maparg("s","n"),"keeps Normal Sneak"); eq("",vim.fn.maparg("s","x"),"Visual s is native") end,
   function() buffer({"alpha beta"},7); vim.fn.setreg("a","omega") end,
   '"a<Space>Riw',
   function() eq({"alpha omega"},lines(),"leader R motion replaces from named register") end,
   function() eq("<Plug>Sneak_s",vim.fn.maparg("z","o"),"operator-pending Sneak z") end,
-  function() eq("",vim.fn.maparg("gri","n"),"gr is not shadowed by a longer mapping"); eq("Show references",vim.fn.maparg(vim.g.mapleader.."lr","n",false,true).desc,"references remains accessible") end,
+  function() eq("vim.lsp.buf.implementation()",vim.fn.maparg("gri","n",false,true).desc,"native gri remains mapped"); eq("",vim.fn.maparg(vim.g.mapleader.."lr","n"),"extra leader lr is gone") end,
   function()
     local called = {}
 
@@ -70,6 +56,7 @@ local steps={
     end
     _G.compat_navigation = called
   end,
+  function() vim.o.timeoutlen = 40 end,
   "gd", "gi", "gr",
   function()
     eq({ "declaration", "definition", "references" }, _G.compat_navigation, "gd/gi/gr navigation")
@@ -88,11 +75,23 @@ local steps={
   end,
   "<C-l>ayiw",
   function() eq("normal",vim.fn.getreg("a"),"Normal Ctrl-L is a register prefix") end,
-  function() buffer({"foo foo"},1) end,
+  function()
+    buffer(vim.tbl_map(tostring, vim.fn.range(1,100)),0)
+    vim.wo.scroll = 5
+    eq("",vim.fn.maparg("<C-d>","n"),"Normal Ctrl-D is native")
+    eq("",vim.fn.maparg("<C-d>","x"),"Visual Ctrl-D is native")
+    eq("-",vim.fn.maparg("<C-d>","i"),"Insert Ctrl-D is unchanged")
+  end,
   "<C-d>",
-  "<C-d>",
-  function() eq(true,mc.hasCursors(),"Ctrl-D adds matching cursor") end,
-  "<Esc>",
+  function()
+    eq(6,vim.fn.line("."),"Normal Ctrl-D scrolls down")
+    eq(false,mc.hasCursors(),"Ctrl-D does not add cursors")
+  end,
+  "v<C-d>",
+  function()
+    eq(11,vim.fn.line("."),"Visual Ctrl-D scrolls down")
+    eq("v",vim.fn.mode(),"Visual Ctrl-D stays in Visual mode")
+  end,
   "<Esc>",
   function() buffer({"call(alpha, beta, gamma)"},13) end,
   "viacX<Esc>",

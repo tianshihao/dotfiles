@@ -9,8 +9,6 @@ if vim.g.vscode then
     keys = {
       { "gb", function() require("vscode-multi-cursor").addSelectionToNextFindMatch() end,
         mode = nx, desc = "Add next selection" },
-      { "<C-d>", function() require("vscode-multi-cursor").addSelectionToNextFindMatch() end,
-        mode = nx, desc = "Add next selection" },
     },
   }
 end
@@ -29,10 +27,6 @@ return {
       end
     end, { desc = "Select word or add next cursor" })
     map("x", "gb", function() mc.matchAddCursor(1) end, { desc = "Add next matching selection" })
-    map(nx, "<C-d>", "gb", { remap = true, desc = "Add next matching selection" })
-    map("n", "<leader><C-d>", "<C-d>", { desc = "Scroll down half a page" })
-    map(nx, "<C-M-Up>", function() mc.lineAddCursor(-1) end, { desc = "Add cursor above" })
-    map(nx, "<C-M-Down>", function() mc.lineAddCursor(1) end, { desc = "Add cursor below" })
     mc.addKeymapLayer(function(set)
       -- Visual Escape still returns to multi-cursor Normal mode.
       set("n", "<Esc>", function() mc.clearCursors() end)

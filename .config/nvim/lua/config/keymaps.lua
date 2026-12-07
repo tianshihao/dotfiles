@@ -21,33 +21,14 @@ map(nx, "<C-l>", '"', { desc = "Select register" })
 map("n", "<leader><C-l>", "<C-l>", { desc = "Redraw screen" })
 map("x", "zz", "<Esc>ZZ")
 map("x", "zq", "<Esc>ZQ")
-map("x", "af", function() require("config.expand_selection").expand() end, { desc = "Expand selection to enclosing delimiters" })
-map("x", "*", function() require("config.expand_selection").search("/") end, { desc = "Search forward for selection" })
-map("x", "#", function() require("config.expand_selection").search("?") end, { desc = "Search backward for selection" })
-
--- Keep default Neovim LSP variants on leader keys so gr can show references directly.
-for _, mode in ipairs(nx) do
-  for _, mapping in ipairs(vim.api.nvim_get_keymap(mode)) do
-    if mapping.lhs:match("^gr[aitnrx]$") and (mapping.desc or ""):match("^vim%.lsp%.") then
-      local alias = "<leader>l" .. mapping.lhs:sub(3)
-      if vim.fn.maparg(alias, mode) == "" then
-        map(mode, alias, mapping.callback, { desc = mapping.desc })
-      end
-      vim.keymap.del(mode, mapping.lhs)
-    end
-  end
-end
-
 if vim.g.vscode then
   require("config.vscode")
   return
 end
 
-map("n", "gh", vim.lsp.buf.hover, { desc = "Show hover information" })
-map("n", "<leader>lr", vim.lsp.buf.references, { desc = "Show references" })
 map("n", "gr", function() vim.lsp.buf.references() end, { desc = "Show references" })
 -- These are the commands in Shihao's VSCodeVim Normal-mode remaps.
-for key, target in pairs({ gi = "definition", gd = "declaration", gD = "declaration" }) do
+for key, target in pairs({ gi = "definition", gd = "declaration" }) do
   map("n", key, function() vim.lsp.buf[target]() end, { desc = "Go to " .. target })
 end
 map("n", "<leader>w", "<Cmd>write<CR>", { desc = "Save file" })
