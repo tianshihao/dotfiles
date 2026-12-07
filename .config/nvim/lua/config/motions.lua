@@ -2,6 +2,14 @@ local modes = { "n", "x", "o" }
 local map = vim.keymap.set
 
 local function setup_sneak()
+  -- Keep the default Sneak search keys in Normal mode, not Visual mode.
+  for key, rhs in pairs({ s = "<Plug>Sneak_s", Z = "<Plug>Sneak_S" }) do
+    if vim.fn.maparg(key, "x") == rhs then
+      vim.keymap.del("x", key)
+    end
+  end
+
+
   local cjk = require("cjk-motion")
   local sneak
   local function load_sneak()
