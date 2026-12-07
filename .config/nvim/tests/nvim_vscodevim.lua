@@ -75,12 +75,16 @@ local steps={
     eq({ "definition", "implementation", "references" }, _G.compat_navigation, "gd/gi/gr navigation")
   end,
   function() buffer({"register"},0); vim.fn.setreg("a","") end,
-  "viw<C-r>ay",
+  "viw<Space>'ay",
   function()
-    eq("register",vim.fn.getreg("a"),"Visual Ctrl-R is a register prefix")
+    eq("register",vim.fn.getreg("a"),"Visual leader apostrophe is a register prefix")
     eq("",vim.fn.maparg("<C-r>","n"),"Normal Ctrl-R keeps native redo")
+    eq("",vim.fn.maparg("<C-r>","x"),"Visual Ctrl-R no longer remapped")
     eq("",vim.fn.maparg(vim.g.mapleader.."r","x"),"Visual leader r alias removed")
+    buffer({"normal register"},0); vim.fn.setreg("a","")
   end,
+  "<Space>'ayiw",
+  function() eq("normal",vim.fn.getreg("a"),"Normal leader apostrophe is a register prefix") end,
   function() buffer({"foo foo"},1) end,
   "<C-d>",
   "<C-d>",
