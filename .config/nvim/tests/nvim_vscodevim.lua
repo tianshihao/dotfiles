@@ -74,6 +74,13 @@ local steps={
   function()
     eq({ "definition", "implementation", "references" }, _G.compat_navigation, "gd/gi/gr navigation")
   end,
+  function() buffer({"register"},0); vim.fn.setreg("c","") end,
+  "viw<Space>rcy",
+  function()
+    eq("register",vim.fn.getreg("c"),"Visual leader r is a register prefix (including c)")
+    eq("Reopen last closed file",vim.fn.maparg("X","n",false,true).desc,"Normal config remains loaded")
+    eq(true,vim.fn.maparg(vim.g.mapleader.."r","n")~="","Normal leader r remains mapped")
+  end,
   function() buffer({"foo foo"},1) end,
   "<C-d>",
   "<C-d>",

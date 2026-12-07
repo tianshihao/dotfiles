@@ -13,7 +13,7 @@ vim.keymap.set({ "n", "x", "o" }, "<leader>ms", "<leader><leader>s", { remap = t
 
 bind(nx, "<leader>s", "workbench.action.quickTextSearch")
 bind(nx, "<leader>a", "editor.action.quickFix")
-bind(nx, "<leader>rc", "workbench.action.openSettingsJson")
+bind("n", "<leader>rc", "workbench.action.openSettingsJson")
 bind(nx, "x", "workbench.action.closeActiveEditor")
 bind(nx, "X", "workbench.action.reopenClosedEditor")
 bind(nx, "J", "workbench.action.previousEditor")
