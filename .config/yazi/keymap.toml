@@ -1,0 +1,5 @@
+[[mgr.prepend_keymap]]
+on = "T"
+run = "plugin toggle-pane max-preview"
+desc = "放大或还原预览栏"
+
