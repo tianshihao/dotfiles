@@ -79,9 +79,6 @@ local steps={
     eq(true,#lines()>1,"Visual gq wraps text")
     for _, line in ipairs(lines()) do eq("// ",line:sub(1,3),"gq preserves comment prefix") end
   end,
-  function() buffer({"alpha beta"},7); vim.fn.setreg("a","omega") end,
-  '"a<Space>Riw',
-  function() eq({"alpha omega"},lines(),"leader R motion replaces from named register") end,
   function() eq("<Plug>Sneak_s",vim.fn.maparg("z","o"),"operator-pending Sneak z") end,
   function() eq("vim.lsp.buf.implementation()",vim.fn.maparg("gri","n",false,true).desc,"native gri remains mapped"); eq("",vim.fn.maparg(vim.g.mapleader.."lr","n"),"extra leader lr is gone") end,
   function()
@@ -108,6 +105,8 @@ local steps={
     eq("",vim.fn.maparg("<C-k>","n"),"Normal Ctrl-K is no longer mapped")
     eq("",vim.fn.maparg("<C-k>","x"),"Visual Ctrl-K is no longer mapped")
     eq("",vim.fn.maparg(vim.g.mapleader.."r","x"),"Visual leader r alias removed")
+    eq("",vim.fn.maparg(vim.g.mapleader.."R","n"),"leader R replace removed")
+    eq("",vim.fn.maparg(vim.g.mapleader.."R","x"),"Visual leader R replace removed")
     buffer({"normal register"},0); vim.fn.setreg("a","")
   end,
   "<C-l>ayiw",

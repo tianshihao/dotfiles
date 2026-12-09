@@ -16,7 +16,7 @@ extension; do not enable both in the same editor.
 | Sneak | Normal `s/S`, operator-pending `z/Z`, two-character search; Visual `s` is still native. Existing Chinese-aware motion and repeat behavior is kept. |
 | CamelCaseMotion | Existing `<leader>mw`, `<leader>mb`, `<leader>me` and `i<leader>w` via the CJK plugin when its CamelCase module is present. No overwrite of existing Save or other leader bindings to match the upstream defaults. |
 | Input Method | Existing `im-select.nvim` setup remains in place; no change to the selected system input source or its IDs. |
-| ReplaceWithRegister | Explicitly excluded from this alignment. Existing `<leader>R` behavior, the `Ctrl+L` register prefix, and `gr` navigation remain untouched. |
+| ReplaceWithRegister | Explicitly excluded from this alignment. The former `<leader>R` substitute mappings have been removed; the `Ctrl+L` register prefix and `gr` navigation remain untouched. |
 | Entire-buffer objects | `ae` includes the full buffer; `ie` excludes leading and trailing blank lines. |
 | Argument objects | `ia` / `aa` omit/include a separator as appropriate. Argument lists use `()` or `[]` and commas by default, with nesting and quoting handled by mini.ai's matching rules. The VSCodeVim JSON configuration for custom argument delimiters is not imported. |
 | README navigation tricks | Visual `af` grows across enclosing quotes, brackets, or tags; Visual `gq` preserves comment leaders when wrapping; `gh` shows hover information in both editors. `gi` (definition), `gd` (declaration), and `gr` (references) intentionally follow the existing personal VSCodeVim remaps, not the upstream `gd` default. The built-in Neovim `gr`-prefixed LSP mappings are unchanged. |

@@ -13,16 +13,6 @@ return {
     end,
   },
   {
-    "gbprod/substitute.nvim",
-    config = function()
-      local substitute = require("substitute")
-      substitute.setup()
-      map("n", "<leader>R", substitute.operator, { desc = "Replace with register" })
-      map("n", "<leader>RR", substitute.line, { desc = "Replace line with register" })
-      map("x", "<leader>R", substitute.visual, { desc = "Replace selection with register" })
-    end,
-  },
-  {
     "numToStr/Comment.nvim",
     config = function()
       require("Comment").setup({ mappings = false })
