@@ -1,0 +1,13 @@
+[opener]
+edit = [
+	{ run = "nvim -- %s", block = true, desc = "Neovim", for = "unix" },
+]
+
+[preview]
+max_width = 4096
+max_height = 4096
+
+[plugin]
+prepend_previewers = [
+	{ mime = "image/*", run = "fit-image" },
+]
