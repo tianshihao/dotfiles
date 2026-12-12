@@ -46,7 +46,6 @@ require("lazy").setup({
     require("config.editing"),
     require("config.multicursor"),
     require("config.objects"),
-    require("config.firenvim"),
     {
       "tianshihao/cjk-motion.nvim",
       dir = vim.fn.isdirectory(cjk_dir) == 1 and cjk_dir or nil,
