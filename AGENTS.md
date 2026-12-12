@@ -1,0 +1,8 @@
+# Working with dotfiles
+
+- Edit the configuration in this repository first. Use dotctl for host synchronization. The Go CLI and TUI share dotfiles.yaml. The Python tool uses a separate legacy manifest.
+- Run commands from this repository. Use .\dotctl.exe on Windows and ./dotctl on Unix. To build a missing or outdated binary, use Go 1.25+ with CGO_ENABLED=0 and run `go build -trimpath ./cmd/dotctl`.
+- For a requested deployment, inspect `dotctl plan APP --json` and the resolved paths. Exit 2 means conflicts. Inspect individual differences with `dotctl diff APP PATH`. Preserve unrelated local edits and don't print secrets. Use `resolve APP PATH --keep` or `--repo` only when the intended file version is clear. Re-plan after each decision.
+- Run `dotctl check APP` before deploying. When the plan is unblocked and changes are within the request, use `dotctl apply APP --plan ID` with the reviewed ID. Re-plan on exit 3. Check `dotctl verify APP` and the final plan. Report exceptions and any failed checks. Avoid bulk copying over conflicts. Capture from the host only when requested.
+- The state and backups in ~/.dotctl are private to this machine. Keep history, secrets, plugin installations and generated backups out of the manifest. Do not commit generated binaries.
+- For tool changes, run `go test -trimpath ./...` and `go vet -trimpath ./...`. Use isolated DOTCTL_HOME, DOTCTL_CONFIG and DOTCTL_TARGET_APP overrides for write tests. See docs/dotctl.md for details.

@@ -1,0 +1,65 @@
+# Paths on the left are relative to this file. Paths on the right are local.
+# For a directory, include only the files to manage. * matches one path segment.
+# To use another destination on one machine, set e.g. DOTCTL_TARGET_NVIM.
+apps:
+  nvim:
+    source: .config/nvim
+    target: ${NVIM_CONFIG}
+    include: [init.lua, ginit.vim, lazy-lock.json, "lua/config/*.lua"]
+    check: nvim
+
+  vim:
+    source: .vimrc
+    target: ~/.vimrc
+    windows:
+      target: ~/_vimrc
+
+  lazygit:
+    source: .config/lazygit/config.yml
+    target: ${XDG_CONFIG_HOME}/lazygit/config.yml
+    darwin:
+      target: ${MAC_CONFIG_HOME}/lazygit/config.yml
+    windows:
+      target: ${LOCALAPPDATA}/lazygit/config.yml
+
+  yazi:
+    source: .config/yazi
+    target: ${XDG_CONFIG_HOME}/yazi
+    windows:
+      target: ${APPDATA}/yazi/config
+    include: [keymap.toml, package.toml, yazi.toml, "plugins/*.yazi/main.lua"]
+
+  fish:
+    platforms: [darwin, linux]
+    source: .config/fish
+    target: ${XDG_CONFIG_HOME}/fish
+    include: [config.fish, "conf.d/*.fish"]
+
+  omf:
+    platforms: [darwin, linux]
+    source: .config/omf
+    target: ${XDG_CONFIG_HOME}/omf
+    include: [bundle, channel, theme]
+
+  kitty:
+    platforms: [darwin, linux]
+    source: .config/kitty
+    target: ${XDG_CONFIG_HOME}/kitty
+    include: [kitty.conf, current-theme.conf, scrollback.lua]
+
+  karabiner:
+    platforms: [darwin]
+    source: .config/karabiner
+    target: ${XDG_CONFIG_HOME}/karabiner
+    include: [karabiner.json, "assets/complex_modifications/*.json"]
+
+  # Windows PowerShell 5.1. PowerShell 7 uses a separate profile.
+  powershell:
+    platforms: [windows]
+    source: Documents/WindowsPowerShell/Microsoft.PowerShell_profile.ps1
+    target: ${DOCUMENTS}/WindowsPowerShell/Microsoft.PowerShell_profile.ps1
+
+  windows-terminal:
+    platforms: [windows]
+    source: windows/terminal/settings.json
+    target: ${LOCALAPPDATA}/Packages/Microsoft.WindowsTerminal_8wekyb3d8bbwe/LocalState/settings.json

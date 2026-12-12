@@ -1,4 +1,16 @@
-# Dotfiles Manager
+# dotctl
+
+[中文使用指南](docs/dotctl.md) · [应用清单](dotfiles.yaml)
+
+Run `./dotctl` on Linux and macOS or `.\dotctl.exe` on Windows for the terminal UI.
+Build with Go 1.25+ using `go build -trimpath ./cmd/dotctl` from this repository.
+Use `dotctl plan nvim` to inspect a plan before deploying. The CLI and terminal UI
+share the same conflict checks, per-machine state and rollback history.
+
+## Legacy Python manager
+
+The remainder of this document covers the previous tool and its separate
+`settings.json`. Avoid running both tools on the same application.
 
 ## Introduction
 
