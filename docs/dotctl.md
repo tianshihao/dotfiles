@@ -67,7 +67,7 @@ apps:
   nvim:
     source: .config/nvim
     target: ${NVIM_CONFIG}
-    include: [init.lua, ginit.vim, lazy-lock.json, "lua/config/*.lua"]
+    include: [AGENTS.md, init.lua, ginit.vim, lazy-lock.json, "lua/config/*.lua"]
     check: nvim
 ```
 

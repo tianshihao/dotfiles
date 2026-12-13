@@ -1,6 +1,6 @@
 # Neovim 的 Markdown 渲染维护说明
 
-这份说明只涉及 Markdown 和 Telekasten。仓库同步流程见 [根目录 AGENTS.md](../../AGENTS.md)。从仓库根目录运行下方命令。改动在本目录维护，已安装的 `render-markdown.nvim` 保持上游原样。
+这份说明只涉及 Markdown 和 Telekasten。dotctl 将它随 Neovim 配置一起同步到本机。若在本机配置目录读到此文件，请回到 `dotfiles` 仓库，先阅读仓库根目录的 `AGENTS.md`，再修改仓库中的 `.config/nvim/`。从仓库根目录运行下方命令。已安装的 `render-markdown.nvim` 保持上游原样。
 
 ## 先确定要改哪一层
 
@@ -46,7 +46,7 @@ try {
 
 分别确认原生网格、VS Code 装饰数据、主题同步和布局测试输出 `PASS`。JS 测试模拟扩展 API，像素位置还要看真实界面。
 
-1. 在四端打开同一份样例。本机可用下载目录中的 `nvim-md-check-01a26f88.md`，第 28 行紧接下一级标题，第 177 行是「尾部验证」和 `§ 3`。该文件未入库，也可用 [原生测试](tests/markdown.lua) 中的样例复现。
+1. 在四端打开同一份样例。本机可用下载目录中的 `nvim-md-check-01a26f88.md`，第 28 行紧接下一级标题，第 177 行是「尾部验证」和 `§ 3`。该文件未入库，也可用仓库中 `.config/nvim/tests/markdown.lua` 的样例复现。
 2. 检查中英文、emoji 后的加粗、转义符、代码块、复选框和表格。切换 `quietlight` 再切回 `night-owl`，检查 VS Code 调色板同步。
 3. 在 VS Code 用宽窗口、窄分栏、非默认列数和长标题检查右边界。编辑一行并快速退出插入模式，确认其他行不闪动、章节编号及时更新，滚到文末仍能渲染。
-4. 需要部署时按根目录说明执行 `dotctl` 的 `plan nvim --json`、`check nvim`、按已审阅 ID 应用、`verify nvim` 和再次检查计划。本说明及 `tests/` 只保存在仓库。
+4. 需要部署时按仓库根目录说明执行 `dotctl` 的 `plan nvim --json`、`check nvim`、按已审阅 ID 应用、`verify nvim` 和再次检查计划。用计划中的 `source` 和 `target` 确认仓库与本机目录。`tests/` 只保存在仓库。
