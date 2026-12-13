@@ -33,16 +33,17 @@ On Windows, use `.\dotctl.exe` in place of `./dotctl`.
 ./dotctl status
 ./dotctl plan nvim
 ./dotctl diff nvim init.lua
-./dotctl check nvim
 ./dotctl apply nvim
 ./dotctl verify nvim
 ```
+
+Start `nvim` after syncing so lazy.nvim can install missing plugins.
+`./dotctl check nvim` is an optional startup test using installed plugins. Sync and verify work without Neovim.
 
 ## AI and scripts
 
 ```sh
 ./dotctl plan nvim --json
-./dotctl check nvim --json
 ./dotctl apply nvim --plan REVIEWED_ID --json
 ./dotctl verify nvim --json
 ```

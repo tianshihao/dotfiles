@@ -18,7 +18,7 @@ import (
 const preflight = `
 local data = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
 if vim.fn.isdirectory(data) ~= 1 then
-  print("lazy.nvim is missing. Install plugins separately before deploying.")
+  print("lazy.nvim is missing. Apply the config and start nvim normally to install it.")
   vim.cmd("cquit 1")
 end
 vim.opt.rtp:prepend(data)
@@ -39,7 +39,7 @@ if vim.v.errmsg ~= "" then print(vim.v.errmsg); vim.cmd("cquit 1") end
 if vim.env.DOTCTL_LAZY == "1" then
  for name,plugin in pairs(require("lazy.core.config").plugins) do
   if not plugin._.installed and plugin._.cond ~= false then
-   print("Missing plugin: " .. name)
+   print("Missing plugin: " .. name .. ". Apply the config and start nvim normally, then retry this check.")
    vim.cmd("cquit 1")
   end
  end
@@ -48,7 +48,7 @@ print("dotctl-startup-ok")
 vim.cmd("qa!")
 `
 
-func (e Engine) check(files map[string][]byte) error {
+func (e Engine) validateFiles(files map[string][]byte) error {
 	if len(files) == 0 {
 		return errors.New("empty candidate")
 	}
@@ -61,6 +61,10 @@ func (e Engine) check(files map[string][]byte) error {
 	if data, ok := files["lazy-lock.json"]; ok && !json.Valid(data) {
 		return errors.New("invalid lazy-lock.json")
 	}
+	return nil
+}
+
+func checkNvim(files map[string][]byte) error {
 	root, err := os.MkdirTemp("", "dotctl-check-")
 	if err != nil {
 		return err
@@ -102,7 +106,7 @@ func (e Engine) check(files map[string][]byte) error {
 		return fmt.Errorf("nvim check: %w", ctx.Err())
 	}
 	if err != nil || !strings.Contains(string(b), "dotctl-startup-ok") {
-		return fmt.Errorf("nvim startup failed (%v): %s", err, strings.TrimSpace(string(b)))
+		return fmt.Errorf("nvim check failed (%v): %s", err, strings.TrimSpace(string(b)))
 	}
 	return nil
 }

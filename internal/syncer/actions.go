@@ -78,10 +78,7 @@ func (e Engine) Apply(id string) (string, error) {
 		if !p.Pending {
 			return "", nil
 		}
-		if err = e.check(p.candidates()); err != nil {
-			return "", err
-		}
-		if _, err = e.reviewed(id); err != nil {
+		if err = e.validateFiles(p.candidates()); err != nil {
 			return "", err
 		}
 		changes, err := e.changes(p)
@@ -126,10 +123,21 @@ func (e Engine) RollbackWithReview(review func(string, []string) error) (string,
 		return txn.Rollback(e.Dir)
 	})
 }
+
+// Check is an explicit diagnostic. File operations must work before the
+// application or any newly declared plugins have been installed.
 func (e Engine) Check() error {
+	files, err := e.validatedSource()
+	if err != nil || e.Rule.Check != "nvim" {
+		return err
+	}
+	return checkNvim(files)
+}
+
+func (e Engine) validatedSource() (map[string][]byte, error) {
 	p, err := e.Plan()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	files := map[string][]byte{}
 	for k, x := range p.entries {
@@ -137,8 +145,9 @@ func (e Engine) Check() error {
 			files[k] = x.src
 		}
 	}
-	return e.check(files)
+	return files, e.validateFiles(files)
 }
+
 func (e Engine) Verify() error {
 	p, err := e.Plan()
 	if err != nil {
@@ -152,7 +161,7 @@ func (e Engine) Verify() error {
 			return fmt.Errorf("not in sync: %s (%s)", c.Path, c.Kind)
 		}
 	}
-	return e.check(p.candidates())
+	return e.validateFiles(p.candidates())
 }
 
 // Capture works on just one reviewed, managed regular file. It never
@@ -194,7 +203,8 @@ func (e Engine) Capture(id, k string, write bool) (string, error) {
 			if digest(b) != digest(x.dst) {
 				return ErrStale
 			}
-			return e.Check()
+			_, err = e.validatedSource()
+			return err
 		})
 	}
 	if write {

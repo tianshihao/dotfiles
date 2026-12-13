@@ -15,8 +15,10 @@ Use `--json` for a single JSON object on stdout with `command`, `ok`, `exitCode`
 1. List enabled apps and resolved host paths with `./dotctl status --json`. Status may succeed while individual apps are blocked. Confirm that the selected target belongs to the intended host.
 2. Run `./dotctl plan APP --json`. Review `id`, `source`, `target`, `changes`, `pending` and `blocked`. Treat deletes and local changes carefully. Use `./dotctl diff APP PATH --json` for specific files. Paths are relative to the app source. Diff may contain private data.
 3. Resolve only when the intended whole-file version is clear. Use `./dotctl resolve APP PATH --keep --plan ID --json` to retain the local version or swap `--keep` for `--repo` to choose the repository. This stages a choice. Plan again after **each** decision. Preserve unrelated edits and merge manually when both versions matter.
-4. For a requested deployment, run `./dotctl check APP --json`. The Neovim check runs trusted Lua in a temporary config directory using installed plugins. Other apps receive file checks. When unblocked and pending, use `./dotctl apply APP --plan ID --json` with the reviewed ID. Never bypass conflicts by copying entire directories.
+4. For a requested deployment, when unblocked and pending, use `./dotctl apply APP --plan ID --json` with the reviewed ID. Never bypass conflicts by copying entire directories.
 5. Run `./dotctl verify APP --json` and re-plan. Report exceptions, failures and anything still pending. Git commits and pushes are separate actions.
+
+`./dotctl check APP --json` is an optional source diagnostic. For Neovim it runs trusted Lua in a temporary config directory using installed plugins. A normal `nvim` startup after sync lets lazy.nvim install missing plugins. Apply and verify only check files.
 
 Exit 0 means success. Exit 1 is an error. Exit 2 indicates conflicts and a blocked plan still includes the review ID. Exit 3 means the review is stale. Inspect a fresh preview before retrying.
 

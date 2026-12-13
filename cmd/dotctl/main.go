@@ -24,11 +24,11 @@ const usage = `dotctl — review and deploy dotfiles
   dotctl status                   Summarize apps on this machine
   dotctl plan APP                 Preview without writing
   dotctl diff APP PATH            Show line changes, local to repository
-  dotctl check APP                Check source files (headless for Neovim)
+  dotctl check APP                Optional source diagnostic (headless for Neovim)
   dotctl resolve APP PATH --keep  Stage a local exception
   dotctl resolve APP PATH --repo  Stage the repository version
   dotctl apply APP                Review and confirm deployment
-  dotctl verify APP               Verify managed files and app check
+  dotctl verify APP               Verify managed files without starting the app
   dotctl capture APP PATH         Preview local -> repo; add --write ID to save
   dotctl rollback APP             Undo the latest batch, including decisions
 
