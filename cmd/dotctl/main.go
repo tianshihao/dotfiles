@@ -3,9 +3,9 @@ package main
 import (
 	"bufio"
 	"crypto/sha256"
-	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -22,7 +22,7 @@ const usage = `dotctl — review and deploy dotfiles
 
   dotctl                          Open the interactive terminal UI
   dotctl status                   Summarize apps on this machine
-  dotctl plan APP [--json]        Preview without writing
+  dotctl plan APP                 Preview without writing
   dotctl diff APP PATH            Show line changes, local to repository
   dotctl check APP                Check source files (headless for Neovim)
   dotctl resolve APP PATH --keep  Stage a local exception
@@ -31,6 +31,17 @@ const usage = `dotctl — review and deploy dotfiles
   dotctl verify APP               Verify managed files and app check
   dotctl capture APP PATH         Preview local -> repo; add --write ID to save
   dotctl rollback APP             Undo the latest batch, including decisions
+
+Automation:
+  Add --json to any CLI command for one JSON object and no input prompts.
+  dotctl status --json
+  dotctl plan APP --json
+  dotctl resolve APP PATH --keep|--repo --plan ID --json
+  dotctl apply APP --plan ID --json
+  dotctl capture APP PATH --write ID --json
+  dotctl rollback APP --json      Preview and get a token
+  dotctl rollback APP --token TOKEN --json
+  Exit codes: 0 success, 1 error, 2 conflicts, 3 stale review
 
 Examples:
   dotctl plan nvim
@@ -76,24 +87,25 @@ func confirm(prompt string) error {
 	}
 	return nil
 }
-func show(p *syncer.Plan) {
-	fmt.Printf("%s  %s\n  %s -> %s\n", p.App, p.ID, p.Source, p.Target)
+func show(out io.Writer, p *syncer.Plan) {
+	fmt.Fprintf(out, "%s  %s\n  %s -> %s\n", p.App, p.ID, p.Source, p.Target)
 	count := 0
 	for _, c := range p.Changes {
 		if c.Kind == "adopt" {
 			count++
 			continue
 		}
-		fmt.Printf("  %-10s %-32s %s\n", c.Kind, c.Path, c.Detail)
+		fmt.Fprintf(out, "  %-10s %-32s %s\n", c.Kind, c.Path, c.Detail)
 	}
-	fmt.Printf("  %d unchanged, %d matching files to register\n", p.Unchanged, count)
+	fmt.Fprintf(out, "  %d unchanged, %d matching files to register\n", p.Unchanged, count)
 	if p.Blocked {
-		fmt.Println("  Blocked. Open dotctl or resolve each conflict.")
+		fmt.Fprintln(out, "  Blocked. Open dotctl or resolve each conflict.")
 	}
 }
-func run(args []string) error {
+func (r *result) dispatch(args []string) error {
 	if len(args) == 1 && slices.Contains([]string{"--help", "-h", "help"}, args[0]) {
-		fmt.Println(usage)
+		r.Message = usage
+		fmt.Fprintln(r.text, usage)
 		return nil
 	}
 	file, err := manifest()
@@ -148,6 +160,9 @@ func run(args []string) error {
 	}
 	cmd := args[0]
 	if cmd == "tui" && len(args) == 1 {
+		if r.machine {
+			return errors.New("use status --json or plan APP --json for non-interactive use")
+		}
 		return tui.Run(apps, func(name string) (tui.Plan, error) {
 			p, err := engine(name).Plan()
 			if err != nil {
@@ -171,6 +186,7 @@ func run(args []string) error {
 		for _, name := range apps {
 			p, err := engine(name).Plan()
 			if err != nil {
+				r.Apps = append(r.Apps, appStatus{Name: name, Status: "error", Error: err.Error()})
 				errs = append(errs, fmt.Errorf("%s: %w", name, err))
 				continue
 			}
@@ -181,7 +197,8 @@ func run(args []string) error {
 			if p.Blocked {
 				status = "blocked"
 			}
-			fmt.Printf("%-18s %-10s %s\n", name, status, p.Target)
+			r.Apps = append(r.Apps, appStatus{Name: name, Status: status, Target: p.Target})
+			fmt.Fprintf(r.text, "%-18s %-10s %s\n", name, status, p.Target)
 		}
 		return errors.Join(errs...)
 	}
@@ -194,18 +211,8 @@ func run(args []string) error {
 	}
 	e := engine(name)
 	flags := args[2:]
-	if cmd == "rollback" && len(flags) == 0 {
-		batch, err := e.RollbackWithReview(func(id string, paths []string) error {
-			fmt.Println("Restore batch", id)
-			for _, p := range paths {
-				fmt.Println(" ", p)
-			}
-			return confirm("Undo this " + name + " batch?")
-		})
-		if err == nil {
-			fmt.Println("Rolled back", batch)
-		}
-		return err
+	if cmd == "rollback" {
+		return r.rollback(e, flags)
 	}
 	if (cmd == "check" || cmd == "verify") && len(flags) == 0 {
 		if cmd == "check" {
@@ -214,7 +221,7 @@ func run(args []string) error {
 			err = e.Verify()
 		}
 		if err == nil {
-			fmt.Printf("%s %s OK\n", name, cmd)
+			fmt.Fprintf(r.text, "%s %s OK\n", name, cmd)
 		}
 		return err
 	}
@@ -222,94 +229,102 @@ func run(args []string) error {
 	if err != nil {
 		return err
 	}
+	r.ID = p.ID
 	switch cmd {
 	case "plan":
-		switch {
-		case len(flags) == 0:
-			show(p)
-		case len(flags) == 1 && flags[0] == "--json":
-			enc := json.NewEncoder(os.Stdout)
-			enc.SetIndent("", "  ")
-			if err := enc.Encode(p); err != nil {
-				return err
-			}
-		default:
-			return errors.New(usage)
+		if len(flags) != 0 {
+			return errors.New("usage: plan APP [--json]")
 		}
+		r.Plan = p
+		show(r.text, p)
 		if p.Blocked {
 			return syncer.ErrBlocked
 		}
 		return nil
 	case "apply":
-		show(p)
-		if p.Blocked {
-			return syncer.ErrBlocked
-		}
+		show(r.text, p)
 		if len(flags) == 2 && flags[0] == "--plan" {
 			if flags[1] != p.ID {
 				return syncer.ErrStale
 			}
-		} else if len(flags) != 0 {
-			return errors.New(usage)
-		} else if p.Pending {
-			if err := confirm("Apply this plan?"); err != nil {
-				return err
-			}
+		} else if len(flags) != 0 || r.machine {
+			return errors.New("use apply APP --plan ID with a reviewed plan")
+		}
+		if p.Blocked {
+			return syncer.ErrBlocked
 		}
 		if !p.Pending {
 			return e.Verify()
 		}
+		if len(flags) == 0 {
+			if err := confirm("Apply this plan?"); err != nil {
+				return err
+			}
+		}
 		if err := fresh(name); err != nil {
 			return err
 		}
-		batch, err := e.Apply(p.ID)
+		r.Batch, err = e.Apply(p.ID)
 		if err == nil {
-			fmt.Println("Applied and verified batch", batch)
+			fmt.Fprintln(r.text, "Applied and verified batch", r.Batch)
 		}
 		return err
 	case "resolve":
-		if len(flags) != 2 || (flags[1] != "--keep" && flags[1] != "--repo") {
-			return errors.New(usage)
+		if len(flags) == 4 && flags[2] == "--plan" {
+			if flags[3] != p.ID {
+				return syncer.ErrStale
+			}
+			flags = flags[:2]
+		} else if r.machine {
+			return errors.New("resolve requires the reviewed --plan ID in JSON mode")
 		}
-		if err = e.Resolve(p.ID, filepath.ToSlash(flags[0]), flags[1][2:]); err != nil {
+		if len(flags) != 2 || (flags[1] != "--keep" && flags[1] != "--repo") {
+			return errors.New("usage: resolve APP PATH --keep|--repo [--plan ID]")
+		}
+		r.Path, r.Choice = filepath.ToSlash(flags[0]), flags[1][2:]
+		if err = e.Resolve(p.ID, r.Path, r.Choice); err != nil {
 			return err
 		}
-		fmt.Println("Decision staged. Review with dotctl plan " + name)
+		r.Message = "Decision staged. Review with dotctl plan " + name
+		fmt.Fprintln(r.text, r.Message)
 		return nil
 	case "diff":
 		if len(flags) != 1 {
-			return errors.New(usage)
+			return errors.New("usage: diff APP PATH")
 		}
-		diff, err := p.Diff(filepath.ToSlash(flags[0]))
+		r.Path = filepath.ToSlash(flags[0])
+		r.Diff, err = p.Diff(r.Path)
 		if err == nil {
-			fmt.Println(diff)
+			fmt.Fprintln(r.text, r.Diff)
 		}
 		return err
 	case "capture":
 		if len(flags) != 1 && (len(flags) != 3 || flags[1] != "--write") {
-			return errors.New(usage)
+			return errors.New("usage: capture APP PATH [--write ID]")
 		}
 		if len(flags) == 3 && flags[2] != p.ID {
 			return syncer.ErrStale
 		}
-		msg, err := e.Capture(p.ID, filepath.ToSlash(flags[0]), len(flags) == 3)
+		r.Preview, r.Path = len(flags) == 1, filepath.ToSlash(flags[0])
+		r.Message, err = e.Capture(p.ID, r.Path, !r.Preview)
 		if err == nil {
-			fmt.Println(msg)
+			if !r.Preview && r.Message != "already equal" {
+				r.Batch = r.Message
+			}
+			fmt.Fprintln(r.text, r.Message)
 		}
 		return err
 	default:
 		return errors.New(usage)
 	}
 }
+
 func main() {
-	if err := run(os.Args[1:]); err != nil {
-		fmt.Fprintln(os.Stderr, "dotctl:", err)
-		if errors.Is(err, syncer.ErrBlocked) {
-			os.Exit(2)
+	args := os.Args[1:]
+	if err := run(args); err != nil {
+		if !slices.Contains(args, "--json") {
+			fmt.Fprintln(os.Stderr, "dotctl:", err)
 		}
-		if errors.Is(err, syncer.ErrStale) {
-			os.Exit(3)
-		}
-		os.Exit(1)
+		os.Exit(exitCode(err))
 	}
 }
