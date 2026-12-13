@@ -20,7 +20,14 @@ vim.opt.hlsearch = true
 -- ============================================================================
 local fallback = vim.fn.has("win32") == 1 and "Consolas"
   or vim.fn.has("macunix") == 1 and "Menlo" or "monospace"
-vim.opt.guifont = { "Sarasa Term SC:h20", fallback .. ":h20" }
+vim.g.gui_font_size = 20
+local size = ":h" .. vim.g.gui_font_size
+if vim.g.neovide then
+  -- Neovide expects a single size after the entire fallback list.
+  vim.o.guifont = "Sarasa Term SC,Sarasa Term SC Nerd," .. fallback .. size
+else
+  vim.opt.guifont = { "Sarasa Term SC" .. size, fallback .. size }
+end
 
 
 -- ============================================================================

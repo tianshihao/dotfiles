@@ -80,10 +80,15 @@ require("lazy").setup({
       lazy = false,
       priority = 1000,
       config = function()
-        require("night-owl").setup()
+        -- Night Owl only resets 'background' and g:colors_name in setup().
+        vim.api.nvim_create_autocmd("ColorSchemePre", {
+          pattern = "night-owl",
+          callback = function() require("night-owl").setup() end,
+        })
         vim.cmd.colorscheme("night-owl")
       end,
     },
+    { "aonemd/quietlight.vim", lazy = true },
     {
       "nvim-telescope/telescope.nvim",
       dependencies = { "nvim-lua/plenary.nvim" },
@@ -145,24 +150,9 @@ require("lazy").setup({
       dependencies = { "nvim-tree/nvim-web-devicons" },
       init = function()
         vim.treesitter.language.register("markdown", "telekasten")
-        require("config.markdown_heading_details").setup()
+        require("config.markdown").setup()
       end,
-      opts = {
-        render_modes = { "n", "c", "t", "i" },
-        anti_conceal = { ignore = { head_background = true } },
-        checkbox = vim.g.vscode and {
-          checked = { icon = "☑  ", scope_highlight = "RenderMarkdownChecked" },
-          unchecked = { icon = "☐  " },
-        } or nil,
-        heading = {
-          icons = { "▌ ", "▌▌ ", "▌▌▌ ", "▌▌▌▌ ", "▌▌▌▌▌ ", "▌▌▌▌▌▌ " },
-          position = "inline",
-          sign = false,
-          width = "full",
-          left_pad = { 0, 2, 4, 6, 8, 10 },
-        },
-        custom_handlers = { markdown = require("config.markdown_heading_details") },
-      },
+      opts = function() return require("config.markdown").options() end,
     },
   },
   install = { colorscheme = { disabled["night-owl.nvim"] and "default" or "night-owl" } },

@@ -2,27 +2,31 @@
 local M = { extends = true }
 local heading_query
 
-local function apply_highlights()
-  local backgrounds = { "#24435c", "#382f50", "#203e36", "#413822", "#432e30", "#153842" }
-  local foregrounds = { "Title", "Keyword", "DiagnosticOk", "DiagnosticWarn", "Number", "DiagnosticInfo" }
-  for level, background in ipairs(backgrounds) do
-    vim.api.nvim_set_hl(0, "RenderMarkdownH" .. level, { link = foregrounds[level] })
-    local style = { bg = background }
-    if level == 1 then
-      style.underline = true
-      style.overline = true
-      style.sp = "#6589a3"
-    end
-    vim.api.nvim_set_hl(0, "RenderMarkdownH" .. level .. "Bg", style)
+-- Underline position belongs to the UI/font. Draw the edge against the
+-- neighboring row instead, leaving the heading's entire cell height intact.
+local function edge(marks, context, anchor, adjacent, above)
+  local buf = context.buf
+  local glyph = above and "▁" or "▔"
+  if vim.g.GuiLoaded == 1 or vim.g.neovide then
+    -- Sarasa's scan lines are thinner than an eighth of a GUI cell.
+    glyph = above and "⎽" or "⎺"
   end
-end
-
-function M.setup()
-  apply_highlights()
-  vim.api.nvim_create_autocmd("ColorScheme", {
-    group = vim.api.nvim_create_augroup("MarkdownHeadings", { clear = true }),
-    callback = apply_highlights,
-  })
+  local line = { { glyph:rep(vim.o.columns), "RenderMarkdownH1Border" } }
+  local empty = adjacent >= 0 and adjacent < vim.api.nvim_buf_line_count(buf)
+    and vim.api.nvim_buf_get_lines(buf, adjacent, adjacent + 1, false)[1] == ""
+  -- Reserve a blank row just as the plugin does for table borders. Never
+  -- paint over following text, or insert a newline in the Markdown source.
+  if empty and context.used:take(adjacent) then
+    marks[#marks + 1] = {
+      start_row = adjacent, start_col = 0, conceal = "head_border",
+      opts = { virt_text = line, virt_text_pos = "overlay" },
+    }
+  else
+    marks[#marks + 1] = {
+      start_row = anchor, start_col = 0, conceal = "head_background",
+      opts = { virt_lines = { line }, virt_lines_above = above },
+    }
+  end
 end
 
 function M.parse(ctx)
@@ -32,6 +36,7 @@ function M.parse(ctx)
   ]])
 
   local marks, counters = {}, {}
+  local native = not vim.g.vscode and require("render-markdown.request.context").get(ctx.buf)
   for _, marker in heading_query:iter_captures(ctx.root, ctx.buf) do
     local level = tonumber(marker:type():match("_h(%d)_"))
     local heading = marker:parent()
@@ -41,17 +46,21 @@ function M.parse(ctx)
     counters[level] = (counters[level] or 0) + 1
 
     local group = "RenderMarkdownH" .. level
-    -- VS Code's virtual grid extends past the visible right edge.
-    local label = "§ " .. table.concat(counters, ".")
-    if vim.g.vscode then
-      col = #vim.api.nvim_buf_get_lines(ctx.buf, row, row + 1, false)[1]
-      label = "  " .. label
+    if level == 1 and native and native.config.heading.enabled and native.view:overlaps(heading) then
+      local setext = marker:type() == "setext_h1_underline"
+      if native.config.heading[setext and "setext" or "atx"] then
+        -- Setext's underline row is concealed. Anchor virtual lines on the
+        -- last visible text row, but look for free space after the marker.
+        local last = marker:start()
+        edge(marks, native, setext and last - 1 or last, last + 1, false)
+        if vim.g.markdown_h1_overline then edge(marks, native, row, row - 1, true) end
+      end
     end
     marks[#marks + 1] = {
       start_row = row, start_col = col, conceal = "head_icon",
       opts = {
-        virt_text = { { label, { group, group .. "Bg" } } },
-        virt_text_pos = vim.g.vscode and "inline" or "eol_right_align",
+        virt_text = { { "§ " .. table.concat(counters, "."), { group, group .. "Bg" } } },
+        virt_text_pos = "eol_right_align",
         priority = 1000,
       },
     }
