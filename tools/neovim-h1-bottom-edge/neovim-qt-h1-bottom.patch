@@ -1,0 +1,99 @@
+diff --git a/src/gui/shell.cpp b/src/gui/shell.cpp
+index a1826a5..76ce4eb 100644
+--- a/src/gui/shell.cpp
++++ b/src/gui/shell.cpp
+@@ -441,6 +441,9 @@ void Shell::init()
+ 	}
+ 	if (m_options.IsLineGridEnabled() && m_nvim->hasUIOption("ext_linegrid")) {
+ 		options.insert("ext_linegrid", true);
++		if (m_nvim->hasUIOption("ext_hlstate")) {
++			options.insert("ext_hlstate", true);
++		}
+ 	}
+ 	options.insert("rgb", true);
+ 
+@@ -1256,6 +1259,15 @@ void Shell::handleHighlightAttributeDefine(const QVariantList& opargs)
+ 	const QVariantMap rgb_attr = opargs.at(1).toMap();
+ 
+ 	HighlightAttribute hl_attr{ rgb_attr };
++	for (const auto& entry : opargs.at(3).toList()) {
++		const auto info = entry.toMap();
++		const auto name = [](const QVariant& value) { return value.toString(); };
++		if (name(info.value("hi_name")) == QStringLiteral("RenderMarkdownH1Border")
++			|| name(info.value("ui_name")) == QStringLiteral("RenderMarkdownH1Border")) {
++			hl_attr.SetMarkdownHeadingBottom();
++			break;
++		}
++	}
+ 	m_highlightMap.insert(id, hl_attr);
+ }
+ 
+diff --git a/src/gui/shellwidget/cell.h b/src/gui/shellwidget/cell.h
+index 92e926e..0cc36d7 100644
+--- a/src/gui/shellwidget/cell.h
++++ b/src/gui/shellwidget/cell.h
+@@ -71,6 +71,8 @@ public:
+ 
+ 	bool IsUnderline() const { return m_highlight.IsUnderline(); }
+ 
++	bool IsMarkdownHeadingBottom() const { return m_highlight.IsMarkdownHeadingBottom(); }
++
+ 	bool IsUndercurl() const { return m_highlight.IsUndercurl(); }
+ 
+ 	bool IsStrikeThrough() const { return m_highlight.IsStrikeThrough(); }
+diff --git a/src/gui/shellwidget/highlight.cpp b/src/gui/shellwidget/highlight.cpp
+index 5e9526c..9bd1dea 100644
+--- a/src/gui/shellwidget/highlight.cpp
++++ b/src/gui/shellwidget/highlight.cpp
+@@ -52,6 +52,7 @@ bool HighlightAttribute::operator==(const HighlightAttribute& other) const noexc
+ 		m_italic == other.m_italic &&
+ 		m_bold == other.m_bold &&
+ 		m_underline == other.m_underline &&
++		m_markdownHeadingBottom == other.m_markdownHeadingBottom &&
+ 		m_undercurl == other.m_undercurl &&
+ 		m_strikethrough == other.m_strikethrough;
+ }
+diff --git a/src/gui/shellwidget/highlight.h b/src/gui/shellwidget/highlight.h
+index 79618bb..3768b3c 100644
+--- a/src/gui/shellwidget/highlight.h
++++ b/src/gui/shellwidget/highlight.h
+@@ -47,6 +47,10 @@ public:
+ 
+ 	bool IsUnderline() const noexcept { return m_underline; }
+ 
++	bool IsMarkdownHeadingBottom() const noexcept { return m_markdownHeadingBottom; }
++
++	void SetMarkdownHeadingBottom() noexcept { m_markdownHeadingBottom = true; }
++
+ 	bool IsUndercurl() const noexcept { return m_undercurl; }
+ 
+ 	bool IsStrikeThrough() const noexcept { return m_strikethrough; }
+@@ -62,6 +66,7 @@ private:
+ 	bool m_italic{ false };
+ 	bool m_bold{ false };
+ 	bool m_underline{ false };
++	bool m_markdownHeadingBottom{ false };
+ 	bool m_undercurl{ false };
+ 	bool m_strikethrough{ false };
+ };
+diff --git a/src/gui/shellwidget/shellwidget.cpp b/src/gui/shellwidget/shellwidget.cpp
+index 1fcc1f9..591de29 100644
+--- a/src/gui/shellwidget/shellwidget.cpp
++++ b/src/gui/shellwidget/shellwidget.cpp
+@@ -250,6 +250,16 @@ void ShellWidget::paintUnderline(
+ 	const Cell& cell,
+ 	QRect cellRect) noexcept
+ {
++	if (cell.IsMarkdownHeadingBottom()) {
++		const qreal pixel = 1.0 / p.device()->devicePixelRatioF();
++		const qreal bottom = cellRect.y() + cellRect.height();
++		p.save();
++		p.setRenderHint(QPainter::Antialiasing, false);
++		p.fillRect(QRectF{ qreal(cellRect.x()), bottom - pixel,
++			qreal(cellRect.width()), pixel }, getSpecialPen(cell).color());
++		p.restore();
++		return;
++	}
+ 	if (!cell.IsUnderline()) {
+ 		return;
+ 	}

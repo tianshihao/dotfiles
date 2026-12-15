@@ -1,0 +1,83 @@
+diff --git a/src/bridge/events.rs b/src/bridge/events.rs
+index 25d4fa9..14f715c 100644
+--- a/src/bridge/events.rs
++++ b/src/bridge/events.rs
+@@ -695,10 +695,22 @@ fn parse_default_colors(default_colors_arguments: Vec<Value>) -> Result<RedrawEv
+     })
+ }
+ 
+-fn parse_style(style_map: Value, _info_array: Value) -> Result<Style> {
++fn is_markdown_heading_bottom(info: &Value) -> bool {
++    match info {
++        Value::Array(values) => values.iter().any(is_markdown_heading_bottom),
++        Value::Map(values) => values.iter().any(|(key, value)| {
++            matches!(key.as_str(), Some("hi_name" | "ui_name"))
++                && value.as_str() == Some("RenderMarkdownH1Border")
++        }),
++        _ => false,
++    }
++}
++
++fn parse_style(style_map: Value, info_array: Value) -> Result<Style> {
+     let attributes = parse_map(style_map)?;
+ 
+     let mut style = Style::new(Colors::new(None, None, None));
++    style.markdown_heading_bottom = is_markdown_heading_bottom(&info_array);
+ 
+     for attribute in attributes {
+         if let (Value::String(name), value) = attribute {
+diff --git a/src/bridge/mod.rs b/src/bridge/mod.rs
+index 51b8d8b..da9e58b 100644
+--- a/src/bridge/mod.rs
++++ b/src/bridge/mod.rs
+@@ -314,7 +314,7 @@ async fn create_neovim_session(
+         options.set_messages_external(true);
+     }
+ 
+-    #[cfg(target_os = "macos")]
++    // Keep the names of constituent highlights for heading-edge rendering.
+     options.set_hlstate_external(true);
+ 
+     // We can close the handle here, as Neovim already owns it
+diff --git a/src/editor/style.rs b/src/editor/style.rs
+index 26638ca..778227c 100644
+--- a/src/editor/style.rs
++++ b/src/editor/style.rs
+@@ -43,6 +43,7 @@ pub struct Style {
+     /// Blend level (0-100).
+     pub blend: u8,
+     pub underline: Option<UnderlineStyle>,
++    pub markdown_heading_bottom: bool,
+ }
+ 
+ impl Style {
+@@ -55,6 +56,7 @@ impl Style {
+             strikethrough: false,
+             blend: 0,
+             underline: None,
++            markdown_heading_bottom: false,
+         }
+     }
+ 
+diff --git a/src/renderer/grid_renderer.rs b/src/renderer/grid_renderer.rs
+index 5e910f1..affeda3 100644
+--- a/src/renderer/grid_renderer.rs
++++ b/src/renderer/grid_renderer.rs
+@@ -227,7 +227,16 @@ impl GridRenderer {
+         let style = style.as_ref().unwrap_or(&self.default_style);
+         let mut text_drawn = false;
+ 
+-        if let Some(underline_style) = style.underline {
++        if style.markdown_heading_bottom {
++            // Coordinates are local to this grid row, in device pixels.
++            let bottom = region.max.y.round();
++            let rect = skia_safe::Rect::new(region.min.x, bottom - 1.0, region.max.x, bottom);
++            let mut paint = Paint::default();
++            paint.set_color(style.special(&self.default_style.colors).to_color());
++            paint.set_anti_alias(false);
++            text_canvas.draw_rect(rect, &paint);
++            text_drawn = true;
++        } else if let Some(underline_style) = style.underline {
+             let stroke_size = self.shaper.stroke_size();
+             // Measure the underline offset from the baseline position snapped to a whole pixel
+             let baseline_position = self.shaper.baseline_offset().round();
