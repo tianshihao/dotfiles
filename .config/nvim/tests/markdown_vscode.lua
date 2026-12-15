@@ -15,6 +15,10 @@ local function check()
     "## 标题 " .. ("Long text "):rep(16) .. "尾", "", "- [x] done", "", "> [!NOTE]", "> sample", "",
     "```markdown", "**raw**", "```", "", "- [-] task", "",
     "# 2026-12-13 Sun", "", "Setext", "======", "",
+    "> Quote", "continued", ">", "> > nested", "",
+    "> ## Inside", "> ```lua", "> local n = 1", "> ```", "",
+    "---", "", "- > Quote", "  continued", "  ", "  Next paragraph", "",
+    "```markdown", "> literal", "```", "",
   }
   for _ = 1, 200 do table.insert(lines, "") end
   table.insert(lines, "**end**")
@@ -46,35 +50,45 @@ local function check()
     assert(table.concat(labels):find(text, 1, true), "Missing " .. text)
   end
   assert(not table.concat(labels):find("§"), "Section number shifts the heading text")
-  assert(#payload.labels == 3 and payload.labels[1][1] == 3)
+  assert(#payload.labels == 4 and payload.labels[1][1] == 3)
   assert(payload.labels[1][2].contentText == "§ 0.1")
   local function assert_transparent(style)
     assert(not style.textDecoration and not style.backgroundColor, vim.inspect(style))
   end
   for _, item in ipairs(payload.inserts) do
-    if item[1] == 16 or item[1] == 18 then assert_transparent(item[3]) end
+    if item[1] == 16 or item[1] == 18 or item[1] == 10 or item[1] == 27 then
+      assert_transparent(item[3])
+    end
     assert(item[1] ~= 19, "Extra icon on Setext marker line")
   end
   for _, item in ipairs(payload.labels) do
     if item[1] == 16 or item[1] == 18 then assert_transparent(item[2]) end
   end
-  local bands = {}
-  local code_rows = {}
+  local bands, code_rows, quote_rows, rules = {}, {}, {}, {}
+  local function rows(group, result)
+    assert(group.style.isWholeLine, vim.inspect(group))
+    for _, range in ipairs(group.ranges) do result[#result + 1] = range[1] end
+  end
   for _, group in ipairs(payload.groups) do
-    if group.style.isWholeLine and group.style.backgroundColor == "#24435c" then
-      assert(group.heading)
+    if group.style.backgroundColor == "#24435c" then
       assert(group.style.borderStyle == "solid" and group.style.borderWidth == "0 0 2px 0")
       assert(group.style.borderColor == "#6589a3" and not group.style.textDecoration)
-      for _, range in ipairs(group.ranges) do bands[#bands + 1] = range[1] end
+      rows(group, bands)
     elseif group.style.backgroundColor == "#382f50" then
-      assert(group.heading and not group.style.borderWidth, "Missing H2 band or unexpected rule")
-    end
-    if group.style.isWholeLine and group.style.backgroundColor == "#102b3e" then
-      for _, range in ipairs(group.ranges) do code_rows[#code_rows + 1] = range[1] end
+      assert(group.style.isWholeLine and not group.style.borderWidth, "Missing H2 band or unexpected rule")
+    elseif group.style.backgroundColor == "#102b3e" then
+      rows(group, code_rows)
+    elseif group.style.backgroundColor == "#16252f" then
+      assert(not group.style.color and not group.style.fontStyle)
+      rows(group, quote_rows)
+    elseif group.style.borderWidth == "0 0 1px 0" then
+      rows(group, rules)
     end
   end
   assert(vim.deep_equal(bands, { 16, 18 }), vim.inspect(bands))
-  assert(vim.deep_equal(code_rows, { 10, 11, 12 }), vim.inspect(code_rows))
+  assert(vim.deep_equal(code_rows, { 10, 11, 12, 27, 28, 29, 38, 39, 40 }), vim.inspect(code_rows))
+  assert(vim.deep_equal(quote_rows, { 7, 8, 21, 22, 23, 24, 33, 34 }), vim.inspect(quote_rows))
+  assert(vim.deep_equal(rules, { 31 }), vim.inspect(rules))
 
   local render = require("render-markdown")
   local initial_clears = clears
@@ -94,7 +108,7 @@ local function check()
   render.render({ buf = buf })
   assert(vim.wait(1000, function()
     for _, group in ipairs(payload.groups or {}) do
-      if group.heading and group.style.borderWidth == "2px 0" then return true end
+      if group.style.isWholeLine and group.style.borderWidth == "2px 0" then return true end
     end
     return false
   end), "Missing optional VS Code top border")

@@ -1,4 +1,5 @@
 local M = {}
+local theme = require("config.markdown_theme")
 
 local function highlights(p)
   local groups = {
@@ -19,12 +20,14 @@ local function highlights(p)
     RenderMarkdownInlineHighlight = { fg = p.mark, bg = p.mark_bg, bold = true },
     RenderMarkdownLink = { fg = p.link },
     RenderMarkdownQuote = { fg = p.quote },
+    RenderMarkdownQuoteBg = { bg = theme.quote_background(p) },
     RenderMarkdownBullet = { fg = p.bullet },
     RenderMarkdownChecked = { fg = p.checked },
     RenderMarkdownUnchecked = { fg = p.unchecked },
     RenderMarkdownTodo = { fg = p.todo },
     RenderMarkdownDash = { fg = p.dash },
-    RenderMarkdownH1Border = { fg = p.dash, bold = true },
+    RenderMarkdownH1Border = { underline = true, sp = p.dash },
+    RenderMarkdownH1Top = { overline = true, sp = p.dash },
     RenderMarkdownTableHead = { fg = p.heading, bold = true },
     RenderMarkdownTableRow = { fg = p.row },
     RenderMarkdownInfo = { fg = p.info },
@@ -40,8 +43,8 @@ local function highlights(p)
     groups[name] = { fg = p["h" .. level], bold = level == 1 }
     groups[name .. "Bg"] = { bg = background }
     if level == 1 then
-      -- VS Code reads sp for its CSS border. The native grid uses a separate
-      -- edge so that neither the title nor the section number is underlined.
+      -- VS Code reads sp for its CSS border. The native grid adds its own
+      -- rule independently of the background and inline heading icons.
       groups[name .. "Bg"].sp = p.dash
     end
   end
@@ -64,7 +67,7 @@ end
 
 function M.setup()
   local group = vim.api.nvim_create_augroup("MarkdownStyles", { clear = true })
-  require("config.markdown_theme").setup(group, highlights)
+  theme.setup(group, highlights)
   if not vim.g.vscode then
     literal_markdown_fences()
     vim.api.nvim_create_autocmd("FileType", {

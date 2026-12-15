@@ -25,6 +25,11 @@ local function mix(a, b, amount)
   return rgb
 end
 
+-- Derive the quote tint locally so existing shared palettes still work.
+function M.quote_background(p)
+  return mix(p.bg, p.quote, 0.08)
+end
+
 local function luminance(rgb)
   local function linear(byte)
     local c = byte / 255

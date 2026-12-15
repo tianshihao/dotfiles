@@ -81,11 +81,17 @@ local function check()
   assert(qt_icon == "▌ " and vim.fn.strdisplaywidth(qt_icon) == 2)
   assert(icons({ level = 2 }) == "▌▌ ")
   vim.g.GuiLoaded = original
-  local h1 = api.nvim__inspect_cell(1, 2, 75)[2]
-  assert(not h1.underline and not h1.overline and h1.background == 0x24435c)
-  assert(row(4) == ("▔"):rep(vim.o.columns), "Bottom rule did not reuse blank row")
-  assert(api.nvim__inspect_cell(1, 3, 75)[2].foreground == 0x6589a3)
-  assert(row(5):find("docs") and not row(2):find("▁"))
+  local function h1_edge(line, top)
+    -- Check the title, trailing background and the right-aligned section label.
+    for _, col in ipairs({ 2, 75, vim.o.columns - 1 }) do
+      local attr = api.nvim__inspect_cell(1, line - 1, col)[2]
+      assert(attr.background == 0x24435c and attr.special == 0x6589a3, "H1 colors lost")
+      assert(attr.underline and (attr.overline or false) == top, "H1 rule missing or misplaced")
+    end
+  end
+  h1_edge(3, false)
+  assert(not api.nvim__inspect_cell(1, 2, 0)[2].underline, "H1 icon underlined")
+  assert(vim.trim(row(4)) == "" and row(5):find("docs"), "H1 consumed a blank line")
   for _, token in ipairs({ "lua", "-- **fenced**", "markdown", "**raw**" }) do
     local line = assert(vim.iter(vim.fn.range(1, 28)):find(function(n)
       return row(n):find(token, 1, true)
@@ -111,26 +117,30 @@ local function check()
   state.get(api.nvim_get_current_buf()).debounce = 0
   vim.wo.wrap = true
   local sample = { "Before", "", "# First", "## Second", "", "Setext", "=====", "Body", "",
-    "# " .. ("long "):rep(24) .. "End", "", "# Last" }
+    "# " .. ("long "):rep(24) .. "End", "", "# Another", "# Last" }
   api.nvim_buf_set_lines(0, 0, -1, false, sample)
   local function render()
     require("render-markdown").render({ buf = api.nvim_get_current_buf() })
     assert(vim.wait(1500, function()
       vim.cmd("redraw!")
-      return row(3):match("§ 1$") and row(3):find("First") and row(5):find("Second")
+      return row(3):match("§ 1$") and row(3):find("First") and row(4):find("Second")
     end, 10), "Missing adjacent headings")
   end
   render()
-  assert(row(4):match("^▔") and row(5):match("§ 1%.1$"))
-  assert(row(7):match("§ 2$") and row(8):match("^▔") and row(9):find("Body"))
-  assert(row(12):find("End") and row(12):match("§ 3$") and row(13):match("^▔"), row(12))
-  assert(row(14):match("§ 4$") and row(15):match("^▔"))
+  assert(row(4):match("§ 1%.1$") and not api.nvim__inspect_cell(1, 3, 75)[2].underline)
+  assert(row(6):match("§ 2$") and row(7):find("Body"))
+  assert(row(10):find("End") and row(10):match("§ 3$"), row(10))
+  assert(row(12):match("§ 4$") and row(13):match("§ 5$"))
+  for _, line in ipairs({ 3, 6, 10, 12, 13 }) do h1_edge(line, false) end
+  assert(api.nvim_win_text_height(0, {}).fill == 0, "H1 added a virtual line")
   vim.g.markdown_h1_overline = true
   require("render-markdown").render({ buf = api.nvim_get_current_buf() })
   assert(vim.wait(1500, function()
     vim.cmd("redraw!")
-    return row(2):match("^▁") and row(4):match("^▔")
+    return api.nvim__inspect_cell(1, 2, 75)[2].overline
   end, 10), "Optional top edge missing")
+  h1_edge(3, true)
+  assert(api.nvim_win_text_height(0, {}).fill == 0, "H1 overline added a virtual line")
   assert(vim.deep_equal(sample, api.nvim_buf_get_lines(0, 0, -1, false)))
 end
 

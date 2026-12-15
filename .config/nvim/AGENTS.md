@@ -16,13 +16,14 @@
 ## 应保留的显示行为
 
 - 对照 PowerShell 直接启动的 `nvim`、`nvim-qt.exe`、Neovide 和 VS Code 的 VSCode Neovim 扩展。普通模式阅读时隐藏标记，插入模式允许编辑当前行的源码。渲染不改原文。
-- 一级标题以 VS Code 的底边为参照。左侧色块占满行高，底线紧接背景下沿，避开标题和右侧 `§`。原生文字下划线位置由字体和前端决定，给 `RenderMarkdownH1Bg` 添加 `underline` 会重新露出底色。保留其 `sp` 供 VS Code 取边线颜色。
-- 原生 `edge()` 优先借用相邻的空行，用 `context.used:take` 避免和表格争用。无空行时用 `virt_lines`，会多占一行显示空间。Setext 的标记行会隐藏。终端使用块字符，Qt 和 Neovide 使用更纱黑体的扫描线字符，粗细会随字体和缩放变化。
+- 一级标题的原生底线由 `edge()` 用独立的 `RenderMarkdownH1Border` 和 `hl_eol` 画在标题本行。保留左侧色块的完整行高，右侧 `§` 用 `combine` 延续底线。底线位置由字体和前端决定，软折行后每个视觉行都有下划线。VS Code 仍使用 `RenderMarkdownH1Bg.sp` 设置 CSS 边线颜色。
+- 原生 H1 不占用相邻行，也不添加 `virt_lines`。源文档中的空行原样保留。Setext 隐藏标记行，底线附在最后一个标题文本行。
 - 默认仅底线。可用 `nvim --cmd "lua vim.g.markdown_h1_overline=true" sample.md` 临时查看上下双线。四端共用此开关，若要持久启用，在 `init.lua` 加载 `config.lazy` 前设置该变量。
 
 ## VS Code 排障
 
-- `headingEdge(document)` 用当前文档的 `editor.wordWrap`、`wordWrapColumn` 和 `letterSpacing`。各级标题背景、H1 边线和末个视觉行的编号共用右边界。列数模式还要受当前分栏宽度限制。Lua 的 `prefetch_rows` 仅用于滚动预取。
+- `markdownEdge(document)` 用当前文档的 `editor.wordWrap`、`wordWrapColumn` 和 `letterSpacing`。所有 Markdown 整行装饰（标题、围栏代码块、引用、分隔线）和章节编号共用右边界。列数模式还受当前分栏宽度限制。文档底色和行内标记单独处理。Lua 的 `prefetch_rows` 仅用于滚动预取。
+- 引用底色只在 VS Code 中生成。按 Tree-sitter 的 `@markup.quote.markdown` 范围覆盖续行和提示块，嵌套引用只绘一次，标题和代码块优先。底色由当前主题的背景色和引用文字色混合得到。
 - 本机 VS Code 用户设置的 `[markdown]` 使用 `editor.wordWrap = "bounded"`、`editor.wordWrapColumn = 80`、`editor.wrappingStrategy = "advanced"`。这些值由 VS Code 管理，未纳入 dotctl。换行列数可变。用 `Alt+Z` 临时切换时，配置 API 可能仍返回原值。
 - 防闪动依赖两步。插件在解析后会先清空再显示，`on.clear` 应跳过这次中间清空，同时保留显式停用时的清理。JS 按编辑器缓存已发送的装饰，编辑时使受影响的范围失效。保留 VS Code 后端的 `debounce = 0`，并测试快速输入后立即按 Esc。
 - 插件升级后检查 `render-markdown.request.context`、内置 handler 的标记结构和回调顺序。VS Code 升级后检查 Monaco 的 `.editor-scrollable` 和容器宽度计算。后端配置更新后可执行 `Neovim: Restart Extension`，若旧 JS 监听器仍驻留则重载测试窗口。
@@ -49,4 +50,4 @@ try {
 1. 在四端打开同一份样例。本机可用下载目录中的 `nvim-md-check-01a26f88.md`，第 28 行紧接下一级标题，第 177 行是「尾部验证」和 `§ 3`。该文件未入库，也可用仓库中 `.config/nvim/tests/markdown.lua` 的样例复现。
 2. 检查中英文、emoji 后的加粗、转义符、代码块、复选框和表格。切换 `quietlight` 再切回 `night-owl`，检查 VS Code 调色板同步。
 3. 在 VS Code 用宽窗口、窄分栏、非默认列数和长标题检查右边界。编辑一行并快速退出插入模式，确认其他行不闪动、章节编号及时更新，滚到文末仍能渲染。
-4. 需要部署时按仓库根目录说明执行 `dotctl` 的 `plan nvim --json`、`check nvim`、按已审阅 ID 应用、`verify nvim` 和再次检查计划。用计划中的 `source` 和 `target` 确认仓库与本机目录。`tests/` 只保存在仓库。
+4. 需要部署时按仓库根目录说明执行 `dotctl` 的 `plan nvim --json`、按已审阅 ID 应用、`verify nvim` 和再次检查计划。`check nvim` 是可选的启动诊断。用计划中的 `source` 和 `target` 确认仓库与本机目录。`tests/` 只保存在仓库。

@@ -19,7 +19,7 @@ local function check()
   local editor = start(true)
   editor([[
     vim.b.vscode_uri = "file:///theme-test.md"
-    vim.api.nvim_buf_set_lines(0,0,-1,false,{"**粗体** *italic*", "", "# Heading", "", "~~strike~~"})
+    vim.api.nvim_buf_set_lines(0,0,-1,false,{"**粗体** *italic*", "", "# Heading", "", "~~strike~~", "", "> Quote"})
     vim.bo.filetype = "markdown"
   ]])
   local native = start(false)
@@ -45,13 +45,18 @@ local function check()
       return editor([[
         local p = ...
         if not _G.doc or not doc.groups then return false end
-        if not vim.deep_equal(p, require("config.markdown_theme").current) then return false end
+        local theme = require("config.markdown_theme")
+        if not vim.deep_equal(p, theme.current) then return false end
+        local strong, quote = false, false
         for _, group in ipairs(doc.groups) do
           if group.style.fontWeight == "bold" and group.style.color == ("#%06x"):format(p.strong) then
-            return not doc.base or doc.base.backgroundColor == ("#%06x"):format(p.bg)
+            strong = true
+          end
+          if group.style.isWholeLine and group.ranges[1][1] == 6 then
+            quote = group.style.backgroundColor == ("#%06x"):format(theme.quote_background(p))
           end
         end
-        return false
+        return strong and quote and (not doc.base or doc.base.backgroundColor == ("#%06x"):format(p.bg))
       ]], palette)
     end
     assert(vim.wait(4000, matches, 100), "Palette did not reach open Markdown buffer: " .. name)

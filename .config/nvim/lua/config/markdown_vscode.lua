@@ -90,9 +90,9 @@ local decorate = [[
     state.palette = args.palette;
   }
   const { types, views } = state;
-  // Use one right edge for all wrapped heading rows and the final EOL label.
+  // All Markdown bands, rules and section labels share the same right edge.
   // The column cap only applies to the two column-based wrapping modes.
-  function headingEdge(document) {
+  function markdownEdge(document) {
     const config = vscode.workspace.getConfiguration("editor", document);
     const mode = config.get("wordWrap");
     const columns = config.get("wordWrapColumn");
@@ -129,11 +129,11 @@ local decorate = [[
         const end = editor.document.lineAt(editor.document.lineCount - 1).range.end;
         apply({ ...args.base, isWholeLine: true }, [new Range(0, 0, end.line, end.character)]);
       }
-      const edge = headingEdge(editor.document);
-      for (const {style, ranges, heading} of groups) {
+      const edge = markdownEdge(editor.document);
+      for (const {style, ranges} of groups) {
         // The whole-line overlay has an inline width of 100%. Constrain it
         // without changing the document, the glyphs or Monaco's line breaks.
-        const band = heading ? { ...style, border: "none; max-width:calc(" + edge +
+        const band = style.isWholeLine ? { ...style, border: "none; max-width:calc(" + edge +
           "); .editor-scrollable:has(&) { container-type:inline-size; }" } : style;
         apply(band, ranges.map(([r,a,s,b]) => new Range(r,a,s,b)));
       }
@@ -221,7 +221,7 @@ local function style(groups, whole)
     result.backgroundColor = color(hl.bg) or result.backgroundColor
     if hl.bold then result.fontWeight = "bold" end
     if hl.italic then result.fontStyle = "italic" end
-    if name:match("^RenderMarkdownH%dBg$") then
+    if name:match("^RenderMarkdownH%dBg$") or name == "RenderMarkdownCodeBorder" then
       -- Only the width-limited band paints the background, never an icon
       -- or a label extending past its edge.
       if not whole then
@@ -274,8 +274,6 @@ local function project(view, marks)
       if name == "RenderMarkdownDash" then
         groups[name].style = { isWholeLine = true, borderColor = groups[name].style.color,
           borderStyle = "solid", borderWidth = "0 0 1px 0" }
-      elseif name:match("^RenderMarkdownH%dBg$") then
-        groups[name].heading = true
       end
       if next(groups[name].style) then table.insert(view.groups, groups[name]) end
     end
@@ -298,9 +296,10 @@ local function project(view, marks)
 
   -- The Setext marker line is concealed by Neovim. Do not draw a second
   -- band and rule on its otherwise empty source line in VS Code.
-  local concealed_lines = {}
+  local concealed_lines, shaded = {}, {}
   for _, mark in ipairs(marks) do
     if mark.opts.conceal_lines then concealed_lines[mark.start_row] = true end
+    if mark.opts.hl_eol then shaded[mark.start_row] = true end
   end
   for _, mark in ipairs(marks) do
     local o, r, a = mark.opts, mark.start_row, mark.start_col
@@ -312,6 +311,18 @@ local function project(view, marks)
       highlight(o.hl_group, r, 0, r, 0, true)
     elseif o.hl_group and b then
       highlight(o.hl_group, r, a, s, b, false)
+      if o.hl_group == "@markup.quote.markdown" then
+        -- Use the block, not just '>' markers, so continuation lines are
+        -- included. Its end row can contain the next list item's indentation.
+        -- Nested quotes share one fill. Headings and code keep their own.
+        local last = math.min(view.last, math.max(r, s - 1))
+        for row = math.max(view.first, r), last do
+          if not shaded[row] and not concealed_lines[row] then
+            highlight("RenderMarkdownQuoteBg", row, 0, row, 0, true)
+            shaded[row] = true
+          end
+        end
+      end
     end
     local hide = o.conceal
     if chunks then
