@@ -1,5 +1,8 @@
 # Markdown H1 bottom edge: frontend prototypes
 
+Superseded: the active native Markdown configuration does not draw an H1
+underline. These historical experiments are not used by dotctl or Lazy.
+
 These source patches are opt-in and are not applied by dotctl. The
 existing binaries, Neovim configuration and Markdown files are unchanged.
 

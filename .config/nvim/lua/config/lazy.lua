@@ -145,14 +145,19 @@ require("lazy").setup({
       end,
     },
     {
-      "MeanderingProgrammer/render-markdown.nvim",
-      ft = { "markdown", "telekasten" },
+      "tianshihao/render-markdown.nvim",
+      name = "render-markdown-dotfiles.nvim",
+      branch = "dotfiles",
+      commit = "8c6ad9556a7fdf9cf0e535481b7d880a21e28335",
+      -- Set the fence injection query before Tree-sitter creates a parser.
+      lazy = false,
       dependencies = { "nvim-tree/nvim-web-devicons" },
-      init = function()
-        vim.treesitter.language.register("markdown", "telekasten")
-        require("config.markdown").setup()
+      init = function() vim.treesitter.language.register("markdown", "telekasten") end,
+      opts = function() return require("render-markdown.dotfiles").options() end,
+      config = function(_, opts)
+        require("render-markdown.dotfiles").setup()
+        require("render-markdown").setup(opts)
       end,
-      opts = function() return require("config.markdown").options() end,
     },
   },
   install = { colorscheme = { disabled["night-owl.nvim"] and "default" or "night-owl" } },
