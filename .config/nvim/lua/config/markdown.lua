@@ -26,8 +26,6 @@ local function highlights(p)
     RenderMarkdownUnchecked = { fg = p.unchecked },
     RenderMarkdownTodo = { fg = p.todo },
     RenderMarkdownDash = { fg = p.dash },
-    RenderMarkdownH1Border = { underline = true, sp = p.dash },
-    RenderMarkdownH1Top = { overline = true, sp = p.dash },
     RenderMarkdownTableHead = { fg = p.heading, bold = true },
     RenderMarkdownTableRow = { fg = p.row },
     RenderMarkdownInfo = { fg = p.info },
@@ -43,8 +41,7 @@ local function highlights(p)
     groups[name] = { fg = p["h" .. level], bold = level == 1 }
     groups[name .. "Bg"] = { bg = background }
     if level == 1 then
-      -- VS Code reads sp for its CSS border. The native grid adds its own
-      -- rule independently of the background and inline heading icons.
+      -- VS Code reads sp for its CSS border; native frontends use only the background.
       groups[name .. "Bg"].sp = p.dash
     end
   end

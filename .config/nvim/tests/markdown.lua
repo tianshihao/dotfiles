@@ -81,16 +81,14 @@ local function check()
   assert(qt_icon == "▌ " and vim.fn.strdisplaywidth(qt_icon) == 2)
   assert(icons({ level = 2 }) == "▌▌ ")
   vim.g.GuiLoaded = original
-  local function h1_edge(line, top)
-    -- Check the title, trailing background and the right-aligned section label.
+  local function h1_without_edge(line)
     for _, col in ipairs({ 2, 75, vim.o.columns - 1 }) do
       local attr = api.nvim__inspect_cell(1, line - 1, col)[2]
-      assert(attr.background == 0x24435c and attr.special == 0x6589a3, "H1 colors lost")
-      assert(attr.underline and (attr.overline or false) == top, "H1 rule missing or misplaced")
+      assert(attr.background == 0x24435c, "H1 background lost")
+      assert(not attr.underline and not attr.overline, "native H1 has a rule")
     end
   end
-  h1_edge(3, false)
-  assert(not api.nvim__inspect_cell(1, 2, 0)[2].underline, "H1 icon underlined")
+  h1_without_edge(3)
   assert(vim.trim(row(4)) == "" and row(5):find("docs"), "H1 consumed a blank line")
   for _, token in ipairs({ "lua", "-- **fenced**", "markdown", "**raw**" }) do
     local line = assert(vim.iter(vim.fn.range(1, 28)):find(function(n)
@@ -131,16 +129,8 @@ local function check()
   assert(row(6):match("§ 2$") and row(7):find("Body"))
   assert(row(10):find("End") and row(10):match("§ 3$"), row(10))
   assert(row(12):match("§ 4$") and row(13):match("§ 5$"))
-  for _, line in ipairs({ 3, 6, 10, 12, 13 }) do h1_edge(line, false) end
+  for _, line in ipairs({ 3, 6, 10, 12, 13 }) do h1_without_edge(line) end
   assert(api.nvim_win_text_height(0, {}).fill == 0, "H1 added a virtual line")
-  vim.g.markdown_h1_overline = true
-  require("render-markdown").render({ buf = api.nvim_get_current_buf() })
-  assert(vim.wait(1500, function()
-    vim.cmd("redraw!")
-    return api.nvim__inspect_cell(1, 2, 75)[2].overline
-  end, 10), "Optional top edge missing")
-  h1_edge(3, true)
-  assert(api.nvim_win_text_height(0, {}).fill == 0, "H1 overline added a virtual line")
   assert(vim.deep_equal(sample, api.nvim_buf_get_lines(0, 0, -1, false)))
 end
 
