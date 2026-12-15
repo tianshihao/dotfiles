@@ -148,7 +148,7 @@ require("lazy").setup({
       "tianshihao/render-markdown.nvim",
       name = "render-markdown-dotfiles.nvim",
       branch = "dotfiles",
-      commit = "538d48d2452e3d474ae3808289490fdcbd1d9139",
+      commit = "1c16d105448ab9005ec6820ca84de22644c404f0",
       -- Set the fence injection query before Tree-sitter creates a parser.
       lazy = false,
       dependencies = { "nvim-tree/nvim-web-devicons" },
