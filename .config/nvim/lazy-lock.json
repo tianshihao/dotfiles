@@ -11,7 +11,7 @@
   "nvim-web-devicons": { "branch": "master", "commit": "55ded669f2adc8bbf486a2f1a4c27e25d67f0e5e" },
   "plenary.nvim": { "branch": "master", "commit": "74b06c6c75e4eeb3108ec01852001636d85a932b" },
   "quietlight.vim": { "branch": "master", "commit": "61b00ed7c9678c2b23a5ceec8b895001f76af56b" },
-  "render-markdown-dotfiles.nvim": { "branch": "dotfiles", "commit": "38c43ea8878b62ebd9a35c055890ec96411987ed" },
+  "render-markdown-dotfiles.nvim": { "branch": "dotfiles", "commit": "9e7ec25e0ce9dbecb5d2d36c9f44343800c84518" },
   "telekasten.nvim": { "branch": "main", "commit": "760c7cdbbd0bb5337d11533bc09732223c752e41" },
   "telescope.nvim": { "branch": "master", "commit": "40aedd8a68c78a656a10a8d62d80c54af59420fb" },
   "vim-easymotion": { "branch": "master", "commit": "b3cfab2a6302b3b39f53d9fd2cd997e1127d7878" },
