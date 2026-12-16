@@ -154,7 +154,18 @@ require("lazy").setup({
       dependencies = { "nvim-tree/nvim-web-devicons" },
       init = function() vim.treesitter.language.register("markdown", "telekasten") end,
       opts = function() return require("render-markdown.dotfiles").options() end,
-      config = function(_, opts)
+      config = function(plugin, opts)
+        if vim.g.vscode and vim.fn.executable("git") == 1 then
+          -- Lazy installs missing plugins at startup but leaves existing checkouts alone.
+          -- Check the Git revision, not the lockfile that dotctl just synchronized.
+          vim.system({ "git", "rev-parse", "HEAD" }, { cwd = plugin.dir, text = true }, function(result)
+            if result.code ~= 0 or vim.trim(result.stdout) == plugin.commit then return end
+            vim.schedule(function()
+              vim.notify(("Markdown renderer is at %s; dotfiles expects %s. Run :Lazy update %s, then reload VS Code.")
+                :format(vim.trim(result.stdout):sub(1, 7), plugin.commit:sub(1, 7), plugin.name), vim.log.levels.WARN)
+            end)
+          end)
+        end
         require("render-markdown.dotfiles").setup()
         require("render-markdown").setup(opts)
       end,

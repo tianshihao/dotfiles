@@ -38,6 +38,11 @@ On Windows, use `.\dotctl.exe` in place of `./dotctl`.
 ```
 
 Start `nvim` after syncing so lazy.nvim can install missing plugins.
+If an existing installation still shows the previous Markdown rendering,
+run `:Lazy update render-markdown-dotfiles.nvim` in the same Neovim profile
+and then restart Neovim (in VS Code, run **Developer: Reload Window**).
+This updates only the render-markdown fork to the configured revision;
+`dotctl verify nvim` checks configuration files, not plugin checkouts.
 `./dotctl check nvim` is an optional startup test using installed plugins. Sync and verify work without Neovim.
 
 ## AI and scripts
