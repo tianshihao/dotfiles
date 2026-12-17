@@ -1,5 +1,8 @@
 # ~/.config/fish/config.fish
 
+set -gx LANG C.UTF-8
+set -gx LC_CTYPE C.UTF-8
+
 # Keep inherited PATH entries first and avoid changing universal fish_user_paths.
 switch (uname -s)
     case Darwin
